@@ -5,6 +5,7 @@ from typing import Optional
 
 from pysat.solvers import Solver
 
+from . import bounds
 from .cyclic import cyclic_bandwidth, is_labeling
 from .encodings import ENCODERS
 
@@ -41,9 +42,8 @@ def solve_decision(graph, k, encoding="order", solver="cadical195", **enc_option
 
 
 def lower_bound(graph):
-    """Simple valid lower bound: the neighbours of a vertex of degree D occupy
-    D distinct positions within distance k, so 2k >= D."""
-    return -(-graph.max_degree() // 2)
+    """Best available lower bound on the cyclic bandwidth (see src/bounds.py)."""
+    return bounds.lower_bound(graph)
 
 
 def minimize(graph, encoding="order", solver="cadical195", **enc_options):

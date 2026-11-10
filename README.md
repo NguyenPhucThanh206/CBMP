@@ -31,11 +31,12 @@ src/cyclic.py              d_n, cyclic bandwidth, brute-force tham chiếu (n <=
 src/graph.py               đồ thị, đọc/ghi file, các họ đồ thị benchmark
 src/encodings/pairwise.py  biến x[v,i]; tuỳ chọn amo = pairwise | seqcounter | bitwise | ladder
 src/encodings/order.py     biến y[v,i]; edges = window | pairs; card = seqcounter | totalizer | ...
-src/solve.py               giải F_k qua PySAT, tăng k dần
+src/bounds.py              cận dưới (bậc, mật độ, quả cầu, đồ thị con), tìm kiếm nhúng, brute force có phá đối xứng
+src/solve.py               giải F_k qua PySAT, tăng k dần từ cận dưới
 src/main.py                dòng lệnh
 src/benchmark.py           benchmark, ghi mỗi F_k một dòng CSV
 src/summarize.py           kiểm toán kết quả, bảng tóm tắt, hình
-docs/PLAN.md               lộ trình 7 phase, phân công, prompt từng phase
-tests/                     kiểm thử
+tests/                     kiểm thử (72 test)
+docs/LOWER_BOUNDS.md       các cận dưới, chứng minh, kết quả đo
 results/                   results.csv, meta.json, log.txt, summary.csv, figures/
 ```
