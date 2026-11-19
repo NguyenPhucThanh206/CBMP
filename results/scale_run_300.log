@@ -1,0 +1,2 @@
+impcol_b         n= 59 TIMEOUT  lb=16 ub=18 gap=2              300.1s peak=70.1MB
+nos4             n=100 OPTIMAL  lb=10 ub=10 gap=0               89.7s peak=70.8MB

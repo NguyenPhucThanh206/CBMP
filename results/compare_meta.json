@@ -1,0 +1,68 @@
+{
+ "time": "2026-11-16 02:41:15",
+ "commit": "81ae525ca8fd9b11a43fb1c53e843e14cb41cb8d",
+ "python": "3.14.4",
+ "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+ "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+ "cpus": 12,
+ "limit": 20.0,
+ "reps": 3,
+ "graphs": [
+  "path_10",
+  "cycle_12",
+  "complete_8",
+  "mesh2d_3x3",
+  "hypercube_3",
+  "kary_2_3",
+  "caterpillar_4_2",
+  "random_10_18",
+  "path_20",
+  "cycle_24",
+  "complete_12",
+  "mesh2d_3x4",
+  "mesh2d_4x4",
+  "mesh2d_5x5",
+  "mesh2d_6x6",
+  "mesh3d_2x2x3",
+  "mesh3d_3x3x3",
+  "hypercube_4",
+  "hypercube_5",
+  "kary_2_4",
+  "kary_3_3",
+  "caterpillar_6_2",
+  "random_16_40",
+  "random_24_60"
+ ],
+ "paradigms": [
+  "sat",
+  "cpsat",
+  "mip",
+  "local_search"
+ ],
+ "sat": {
+  "encoding": "order",
+  "edges": "window",
+  "symmetry": "fix1",
+  "solver": "cadical195",
+  "python-sat": "1.9.dev21"
+ },
+ "cpsat": {
+  "version": "9.15.6755",
+  "workers": 1
+ },
+ "mip": {
+  "version": "3.2.2",
+  "solver": "CBC",
+  "max_n": 14,
+  "threads": 1
+ },
+ "local_search": {
+  "kind": "NILS",
+  "moves": "2-swap",
+  "restarts": "on stall"
+ },
+ "audit": {
+  "graphs_compared": 16,
+  "problems": []
+ }
+}

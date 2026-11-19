@@ -1,0 +1,20 @@
+{
+ "time": "2026-11-10 16:50:25",
+ "argv": [
+  "--out",
+  "results",
+  "--reps",
+  "3",
+  "--limit",
+  "60"
+ ],
+ "commit": "81ae525ca8fd9b11a43fb1c53e843e14cb41cb8d",
+ "python": "3.14.4",
+ "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+ "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
+ "cpus": 12,
+ "python-sat": "1.9.dev21",
+ "solver": "cadical195",
+ "limit": 60.0,
+ "reps": 3
+}

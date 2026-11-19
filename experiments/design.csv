@@ -1,0 +1,23 @@
+config_id,encoding,options,symmetry,ksearch
+pw_pairwise_none_linear,pairwise,"{""amo"": ""pairwise""}",none,linear
+pw_pairwise_none_incremental,pairwise,"{""amo"": ""pairwise""}",none,incremental
+pw_pairwise_fix1_linear,pairwise,"{""amo"": ""pairwise""}",fix1,linear
+pw_pairwise_fix1_incremental,pairwise,"{""amo"": ""pairwise""}",fix1,incremental
+pw_seqcounter_none_linear,pairwise,"{""amo"": ""seqcounter""}",none,linear
+pw_seqcounter_none_incremental,pairwise,"{""amo"": ""seqcounter""}",none,incremental
+pw_seqcounter_fix1_linear,pairwise,"{""amo"": ""seqcounter""}",fix1,linear
+pw_seqcounter_fix1_incremental,pairwise,"{""amo"": ""seqcounter""}",fix1,incremental
+pw_bitwise_none_linear,pairwise,"{""amo"": ""bitwise""}",none,linear
+pw_bitwise_none_incremental,pairwise,"{""amo"": ""bitwise""}",none,incremental
+pw_bitwise_fix1_linear,pairwise,"{""amo"": ""bitwise""}",fix1,linear
+pw_bitwise_fix1_incremental,pairwise,"{""amo"": ""bitwise""}",fix1,incremental
+pw_ladder_none_linear,pairwise,"{""amo"": ""ladder""}",none,linear
+pw_ladder_none_incremental,pairwise,"{""amo"": ""ladder""}",none,incremental
+pw_ladder_fix1_linear,pairwise,"{""amo"": ""ladder""}",fix1,linear
+pw_ladder_fix1_incremental,pairwise,"{""amo"": ""ladder""}",fix1,incremental
+ord_window_none_linear,order,"{""card"": ""seqcounter"", ""edges"": ""window""}",none,linear
+ord_window_fix1_linear,order,"{""card"": ""seqcounter"", ""edges"": ""window""}",fix1,linear
+ord_pairs_none_linear,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",none,linear
+ord_pairs_none_incremental,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",none,incremental
+ord_pairs_fix1_linear,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",fix1,linear
+ord_pairs_fix1_incremental,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",fix1,incremental

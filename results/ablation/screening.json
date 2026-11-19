@@ -1,0 +1,144 @@
+{
+ "baseline": "pw_pairwise_none_linear",
+ "stage": "screening",
+ "limit": 30.0,
+ "selected": [
+  "pw_pairwise_fix1_linear",
+  "pw_seqcounter_fix1_linear",
+  "ord_window_fix1_linear"
+ ],
+ "ranking": [
+  {
+   "config_id": "pw_pairwise_fix1_linear",
+   "geomean_ratio": 0.4887,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_seqcounter_fix1_linear",
+   "geomean_ratio": 0.5258,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "ord_window_fix1_linear",
+   "geomean_ratio": 0.6213,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_ladder_fix1_incremental",
+   "geomean_ratio": 0.6476,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_bitwise_fix1_linear",
+   "geomean_ratio": 0.6851,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_bitwise_fix1_incremental",
+   "geomean_ratio": 0.6983,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_ladder_fix1_linear",
+   "geomean_ratio": 0.7309,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "ord_window_none_linear",
+   "geomean_ratio": 0.7453,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_seqcounter_none_linear",
+   "geomean_ratio": 0.782,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "ord_pairs_fix1_linear",
+   "geomean_ratio": 0.9033,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_bitwise_none_linear",
+   "geomean_ratio": 0.9052,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "ord_pairs_fix1_incremental",
+   "geomean_ratio": 0.9913,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_pairwise_none_linear",
+   "geomean_ratio": 1.0,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "ord_pairs_none_linear",
+   "geomean_ratio": 1.1325,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_ladder_none_linear",
+   "geomean_ratio": 1.2193,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_pairwise_fix1_incremental",
+   "geomean_ratio": 1.3489,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_seqcounter_fix1_incremental",
+   "geomean_ratio": 1.4108,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "ord_pairs_none_incremental",
+   "geomean_ratio": 2.6121,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_ladder_none_incremental",
+   "geomean_ratio": 2.6697,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_pairwise_none_incremental",
+   "geomean_ratio": 3.1575,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_bitwise_none_incremental",
+   "geomean_ratio": 3.2514,
+   "graphs": 12,
+   "censored": 0
+  },
+  {
+   "config_id": "pw_seqcounter_none_incremental",
+   "geomean_ratio": 3.6794,
+   "graphs": 12,
+   "censored": 0
+  }
+ ]
+}

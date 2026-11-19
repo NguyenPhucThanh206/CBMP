@@ -10,7 +10,11 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-KNOWN = {"path": lambda n: 1, "cycle": lambda n: 1, "complete": lambda n: n // 2}
+from src.instances import KNOWN, read_known_optima  # noqa: E402  (KNOWN = default table path)
+
+# closed forms for the generated families; the transcribed paper values live in
+# benchmarks/known_optima.csv and are checked in known_optima_report()
+FORMULA = {"path": lambda n: 1, "cycle": lambda n: 1, "complete": lambda n: n // 2}
 
 
 def audit(df):
@@ -34,9 +38,40 @@ def audit(df):
         if len(vals) > 1:
             problems.append(f"{g}: methods disagree on the optimum {sorted(vals)}")
         fam = grp.family.iloc[0]
-        if fam in KNOWN and vals and vals != {KNOWN[fam](int(grp.n.iloc[0]))}:
+        if fam in FORMULA and vals and vals != {FORMULA[fam](int(grp.n.iloc[0]))}:
             problems.append(f"{g}: optimum {sorted(vals)} differs from the known value")
     return problems
+
+
+def known_optima_report(opt, path=KNOWN):
+    """Check every transcribed paper value (benchmarks/known_optima.csv) against the runs.
+
+    Graphs of the table that were not run are skipped, not failed; size mismatches and
+    disagreeing optima are reported."""
+    known = read_known_optima(path)
+    checked, rows, problems = 0, [], []
+    for name, ref in sorted(known.items()):
+        sub = opt[opt.graph == name]
+        if sub.empty:
+            rows.append({"graph": name, "n": ref["n"], "cb_known": ref["cb_opt"],
+                         "cb_found": "", "source": ref["source"], "checked": "no run"})
+            continue
+        vals = sorted(set(sub.k_opt.dropna().astype(int)))
+        found = vals[0] if len(vals) == 1 else (vals or "")
+        n_found, m_found = int(sub.n.iloc[0]), int(sub.m.iloc[0])
+        checked += 1
+        if n_found != int(ref["n"]) or m_found != int(ref["m"]):
+            problems.append(f"{name}: n,m = {n_found},{m_found} but the table says "
+                            f"{ref['n']},{ref['m']} ({ref['source']})")
+        if vals and int(ref["cb_opt"]) not in vals:
+            problems.append(f"{name}: found k* = {vals}, table says {ref['cb_opt']} "
+                            f"({ref['source']})")
+        rows.append({"graph": name, "n": n_found, "cb_known": ref["cb_opt"],
+                     "cb_found": found, "source": ref["source"],
+                     "checked": "ok" if vals and int(ref["cb_opt"]) in vals else
+                                ("upper bound" if vals and min(vals) > int(ref["cb_opt"])
+                                 else "not proven")})
+    return checked, pd.DataFrame(rows), problems
 
 
 def optima(df):
@@ -59,8 +94,33 @@ def main(argv=None):
     ap.add_argument("--results", default="results")
     args = ap.parse_args(argv)
     df = pd.read_csv(os.path.join(args.results, "results.csv"))
+    for col in ("peak_mb", "conflicts", "decisions"):   # older CSVs predate these columns
+        if col not in df.columns:
+            df[col] = pd.NA
     problems = audit(df)
     opt = optima(df)
+    checked, known_rows, known_problems = known_optima_report(opt)
+    problems += known_problems
+    known_rows.to_csv(os.path.join(args.results, "known_optima_audit.csv"), index=False)
+
+    # the Harwell-Boeing run lives in results/scale/; only proven rows can contradict the
+    # table, a TIMEOUT upper bound above Cb* proves nothing
+    scale_path = os.path.join(args.results, "scale", "results.csv")
+    scale_checked = 0
+    if os.path.exists(scale_path):
+        srows = pd.read_csv(scale_path)
+        srows = srows[srows.status == "OPTIMAL"]
+        if len(srows):
+            sopt = pd.DataFrame({"graph": srows.name, "n": srows.n, "m": srows.m,
+                                 "k_opt": srows.k_ub.astype(int)})
+            scale_checked, sreport, sproblems = known_optima_report(sopt)
+            problems += sproblems
+            out = os.path.join(args.results, "scale", "known_optima_audit.csv")
+            sreport.to_csv(out, index=False)
+            print(f"scale (proven rows only): {scale_checked} table rows matched a run")
+            for _, r in sreport[sreport.checked != "no run"].iterrows():
+                print(f"  {r['graph']:14s} n={r['n']:>4} k* found={str(r['cb_found']):>5}"
+                      f" table={r['cb_known']:>3} ({r['source']}) {r['checked']}")
 
     ref = opt[opt.solver == "cadical195"]
     wide = ref.pivot_table(index=["graph", "family", "n", "m"], columns="method",
@@ -100,6 +160,13 @@ def main(argv=None):
 
     n_unf = int((~opt.finished).sum())
     print(f"rows: {len(df)}  jobs (graph,method,solver): {len(opt)}  unfinished: {n_unf}")
+    print(f"known optima: {checked} of {len(known_rows)} table rows matched a run")
+    if scale_checked:
+        print(f"scale runs added {scale_checked} more checks (see above)")
+    if checked:
+        for _, r in known_rows[known_rows.checked != "no run"].iterrows():
+            print(f"  {r['graph']:14s} n={r['n']:>4} k* found={str(r['cb_found']):>5}"
+                  f" table={r['cb_known']:>3} ({r['source']}) {r['checked']}")
     print("audit:", "OK" if not problems else "")
     for p in problems:
         print(" -", p)

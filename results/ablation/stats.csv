@@ -1,0 +1,27 @@
+stage,config_id,encoding,options,symmetry,ksearch,n_graphs,runs,complete_runs,solved,median_t,q1_t,q3_t,iqr_t,sum_t,ratio_baseline,ratio_sum,median_ratio,n_test,cliff_delta,p_wilcoxon,p_holm,friedman_statistic,friedman_pvalue,mean_rank
+screening,pw_pairwise_none_linear,pairwise,"{""amo"": ""pairwise""}",none,linear,12,36,36,12,0.004162,0.002558,0.004851,0.002293,3.605318,1.0,1.0,1.0,2,0.0,,,74.7352,6.00316e-08,8.833
+screening,pw_pairwise_none_incremental,pairwise,"{""amo"": ""pairwise""}",none,incremental,12,36,36,12,0.013418,0.004961,0.062979,0.058018,3.763078,3.1575,1.0438,4.1024,4,0.125,,,74.7352,6.00316e-08,17.167
+screening,pw_pairwise_fix1_linear,pairwise,"{""amo"": ""pairwise""}",fix1,linear,12,36,36,12,0.002397,0.001193,0.004828,0.003635,0.202108,0.4887,0.0561,0.9411,2,-0.5,,,74.7352,6.00316e-08,4.667
+screening,pw_pairwise_fix1_incremental,pairwise,"{""amo"": ""pairwise""}",fix1,incremental,12,36,36,12,0.007046,0.004714,0.010656,0.005942,0.266618,1.3489,0.074,2.3259,2,-0.5,,,74.7352,6.00316e-08,12.167
+screening,pw_seqcounter_none_linear,pairwise,"{""amo"": ""seqcounter""}",none,linear,12,36,36,12,0.002354,0.001213,0.004819,0.003606,4.496374,0.782,1.2472,1.0427,2,0.5,,,74.7352,6.00316e-08,9.167
+screening,pw_seqcounter_none_incremental,pairwise,"{""amo"": ""seqcounter""}",none,incremental,12,36,36,12,0.018804,0.005381,0.054062,0.048681,5.673601,3.6794,1.5737,4.9609,3,0.3333,,,74.7352,6.00316e-08,19.0
+screening,pw_seqcounter_fix1_linear,pairwise,"{""amo"": ""seqcounter""}",fix1,linear,12,36,36,12,0.002198,0.001558,0.005111,0.003553,0.224324,0.5258,0.0622,0.8039,2,-0.5,,,74.7352,6.00316e-08,5.5
+screening,pw_seqcounter_fix1_incremental,pairwise,"{""amo"": ""seqcounter""}",fix1,incremental,12,36,36,12,0.007328,0.00522,0.011464,0.006244,0.241134,1.4108,0.0669,2.4917,2,-0.5,,,74.7352,6.00316e-08,12.5
+screening,pw_bitwise_none_linear,pairwise,"{""amo"": ""bitwise""}",none,linear,12,36,36,12,0.003102,0.00133,0.004675,0.003345,8.640019,0.9052,2.3965,1.0457,2,0.5,,,74.7352,6.00316e-08,9.667
+screening,pw_bitwise_none_incremental,pairwise,"{""amo"": ""bitwise""}",none,incremental,12,36,36,12,0.013711,0.00475,0.06817,0.06342,7.77005,3.2514,2.1552,3.3439,4,0.375,,,74.7352,6.00316e-08,19.5
+screening,pw_bitwise_fix1_linear,pairwise,"{""amo"": ""bitwise""}",fix1,linear,12,36,36,12,0.003786,0.002014,0.005347,0.003333,0.196152,0.6851,0.0544,0.9412,2,-0.5,,,74.7352,6.00316e-08,5.833
+screening,pw_bitwise_fix1_incremental,pairwise,"{""amo"": ""bitwise""}",fix1,incremental,12,36,36,12,0.003039,0.001815,0.008995,0.007179,0.233096,0.6983,0.0647,1.3072,2,-0.5,,,74.7352,6.00316e-08,9.167
+screening,pw_ladder_none_linear,pairwise,"{""amo"": ""ladder""}",none,linear,12,36,36,12,0.003752,0.002806,0.006647,0.003841,3.395848,1.2193,0.9419,1.48,2,0.0,,,74.7352,6.00316e-08,11.5
+screening,pw_ladder_none_incremental,pairwise,"{""amo"": ""ladder""}",none,incremental,12,36,36,12,0.018937,0.002176,0.098427,0.096251,4.021732,2.6697,1.1155,2.2078,4,0.625,,,74.7352,6.00316e-08,20.833
+screening,pw_ladder_fix1_linear,pairwise,"{""amo"": ""ladder""}",fix1,linear,12,36,36,12,0.003234,0.00231,0.005036,0.002726,0.279562,0.7309,0.0775,1.0045,2,-0.5,,,74.7352,6.00316e-08,7.667
+screening,pw_ladder_fix1_incremental,pairwise,"{""amo"": ""ladder""}",fix1,incremental,12,36,36,12,0.003679,0.001445,0.008294,0.006849,0.249191,0.6476,0.0691,1.2305,2,-0.5,,,74.7352,6.00316e-08,9.833
+screening,ord_window_none_linear,order,"{""card"": ""seqcounter"", ""edges"": ""window""}",none,linear,12,36,36,12,0.003465,0.002181,0.004647,0.002466,0.321236,0.7453,0.0891,0.9564,2,-0.5,,,74.7352,6.00316e-08,8.333
+screening,ord_window_fix1_linear,order,"{""card"": ""seqcounter"", ""edges"": ""window""}",fix1,linear,12,36,36,12,0.003427,0.002551,0.005284,0.002733,0.092168,0.6213,0.0256,0.8182,2,-1.0,,,74.7352,6.00316e-08,3.833
+screening,ord_pairs_none_linear,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",none,linear,12,36,36,12,0.005028,0.002149,0.007838,0.005689,0.85571,1.1325,0.2373,1.5838,2,0.0,,,74.7352,6.00316e-08,14.167
+screening,ord_pairs_none_incremental,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",none,incremental,12,36,36,12,0.027357,0.003728,0.07462,0.070892,0.918552,2.6121,0.2548,3.1866,6,0.4444,0.5625,0.5625,74.7352,6.00316e-08,18.667
+screening,ord_pairs_fix1_linear,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",fix1,linear,12,36,36,12,0.004521,0.002255,0.008795,0.00654,0.257797,0.9033,0.0715,1.5672,2,-0.5,,,74.7352,6.00316e-08,11.667
+screening,ord_pairs_fix1_incremental,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",fix1,incremental,12,36,36,12,0.005095,0.002331,0.013967,0.011636,0.267066,0.9913,0.0741,1.7116,2,-0.5,,,74.7352,6.00316e-08,13.333
+confirmation,pw_pairwise_none_linear,pairwise,"{""amo"": ""pairwise""}",none,linear,24,72,63,21,0.003736,0.001845,0.028285,0.026439,187.679229,1.0,1.0,1.0,6,0.0,,,14.6,0.00219244,4.0
+confirmation,pw_pairwise_fix1_linear,pairwise,"{""amo"": ""pairwise""}",fix1,linear,24,72,72,24,0.003675,0.002152,0.010951,0.008799,43.033991,0.6032,0.2293,1.0095,6,-0.5,0.03125,0.09375,14.6,0.00219244,2.333
+confirmation,pw_seqcounter_fix1_linear,pairwise,"{""amo"": ""seqcounter""}",fix1,linear,24,72,72,24,0.003187,0.002065,0.009519,0.007453,23.183813,0.5296,0.1235,0.9058,6,-0.6111,0.03125,0.09375,14.6,0.00219244,2.5
+confirmation,ord_window_fix1_linear,order,"{""card"": ""seqcounter"", ""edges"": ""window""}",fix1,linear,24,72,72,24,0.002972,0.002222,0.009625,0.007403,1.82656,0.3888,0.0097,0.8614,6,-0.7778,0.03125,0.09375,14.6,0.00219244,1.167
