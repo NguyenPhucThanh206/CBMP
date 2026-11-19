@@ -9,7 +9,7 @@ COMPARE_GRAPHS ?= all
 SCALE_LIMIT ?= 60
 
 .PHONY: test ablation ablation-design ablation-screen ablation-select ablation-confirm \
-	compare compare-doc scale scale-doc
+	compare compare-doc scale scale-doc report
 
 # Full ablation from an empty results directory: design -> screening -> selection ->
 # confirmation -> statistics, figures and docs/ABLATION.md. Every stage resumes from the
@@ -48,6 +48,12 @@ scale:
 
 scale-doc:
 	$(PY) src/scale.py --summary-only --write-doc docs/SCALE.md
+
+# Figures, LaTeX tables and docs/REPORT.md from the existing CSVs, then the number audit
+# that every value in Results/Discussion has a CSV source. No solving.
+report:
+	$(PY) src/summarize.py --results results
+	$(PY) src/report.py --check
 
 test:
 	$(PY) -m pytest -q

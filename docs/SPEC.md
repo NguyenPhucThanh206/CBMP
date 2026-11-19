@@ -151,6 +151,10 @@ chèn thử (lệch cửa sổ, dùng |a-b| thay cho d_n, sai bound cardinality)
 - Quy mô (đã làm, Phase 5): `src/instances.py` (registry + sha256), `src/preprocess.py` (tách thành phần,
   ghép khối nhãn có kiểm chứng), `src/scale.py` (chạy `matrix/`, ghi LB–UB gap, `peak_mb`), `docs/SCALE.md`;
   cột `peak_mb/conflicts/decisions` thêm cuối schema `results.csv`. Bản legacy chuyển sang `legacy/cbmp.py`.
-  Còn lại: hình vẽ bằng cnsplots, báo cáo theo mẫu Elsevier.
+  Còn lại: hình vẽ bằng cnsplots, báo cáo theo mẫu Elsevier. `make report` (Phase 6) đã sinh đủ: 5 hình
+  trong `results/figures/` (kích thước CNF, vòng tròn 4 đồ thị đại diện, k* theo n và theo bậc,
+  cactus thời gian, heatmap phương pháp × đồ thị), 5 bảng LaTeX trong `results/tables/`, và
+  `docs/REPORT.md` theo bố cục Elsevier; `src/report.py --check` xác nhận mọi số trong mục Kết quả
+  và Thảo luận đều đọc từ CSV.
 - Câu hỏi nên hỏi thầy: bài toán quyết định tăng dần k hay nhị phân; bộ dữ liệu và quy mô tối đa; có cần so sánh
   với metaheuristic NILS không; có cần Incremental SAT cho CBMP (đề chỉ yêu cầu cho BMP, BCP, GCP).

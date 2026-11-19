@@ -20,6 +20,7 @@ python src/main.py graph.txt --minimize --encoding pairwise    # đồ thị t�
 python -m pytest tests -q                                      # kiểm thử
 python src/benchmark.py --out results                          # benchmark (tiếp tục được nếu bị ngắt)
 python src/summarize.py --results results                      # kiểm toán + bảng + hình
+make report                                                    # hình, bảng LaTeX, docs/REPORT.md + audit số
 make ablation                                                  # ablation từng nhân tố (docs/ABLATION.md)
 make compare                                                   # SAT vs CP-SAT, MIP, local search (docs/COMPARE.md)
 make scale                                                     # Harwell–Boeing trong matrix/, 60 s mỗi đồ thị
@@ -49,12 +50,14 @@ src/baselines/local_search.py  NILS: greedy theo bậc, 2-swap, perturbation, mu
 src/compare.py             4 paradigm trên cùng đồ thị + giới hạn, results/compare.csv, docs/COMPARE.md
 src/main.py                dòng lệnh
 src/benchmark.py           benchmark, ghi mỗi F_k một dòng CSV
-src/summarize.py           kiểm toán kết quả, bảng tóm tắt, hình
+src/summarize.py           kiểm toán kết quả, bảng tóm tắt
+src/report.py              hình, bảng LaTeX và docs/REPORT.md từ CSV, audit số trong mục Kết quả
 tests/                     kiểm thử
 docs/LOWER_BOUNDS.md       các cận dưới, chứng minh, kết quả đo
 docs/COMPARE.md            so sánh SAT / CP-SAT / MIP / local search (sinh từ compare.csv)
 docs/SCALE.md              Harwell–Boeing: k tốt nhất, gap, thời gian, bộ nhớ (sinh từ scale/results.csv)
+docs/REPORT.md             báo cáo đầy đủ (sinh từ CSV; mục 5–6 kiểm tra bằng src/report.py --check)
 benchmarks/known_optima.csv  Cb* đã biết (Table A.1/A.2 qua legacy/cbmp.py) để audit
 legacy/                    cbmp.py bản cũ, giữ làm tham chiếu (không nằm trong pipeline)
-results/                   results.csv, meta.json, log.txt, summary.csv, figures/
+results/                   results.csv, meta.json, log.txt, summary.csv, figures/, tables/
 ```

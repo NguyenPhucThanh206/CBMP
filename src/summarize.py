@@ -1,4 +1,4 @@
-"""Audit results.csv and write summary tables and a CNF-size figure.
+"""Audit results.csv and write the summary and CNF-size tables.
 
   python src/summarize.py --results results
 """
@@ -143,20 +143,6 @@ def main(argv=None):
                               "n_vars": enc.n_vars, "n_clauses": enc.n_clauses})
     sizes = pd.DataFrame(size_rows)
     sizes.to_csv(os.path.join(args.results, "sizes.csv"), index=False)
-
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    fig, ax = plt.subplots(figsize=(5.2, 3.6))
-    for meth, mk in (("pairwise", "o"), ("order", "s"), ("order_pairs", "^")):
-        sub = sizes[sizes.method == meth].sort_values("n")
-        ax.scatter(sub.n, sub.n_clauses, marker=mk, s=18, label=meth)
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel("n = |V|"); ax.set_ylabel("clauses of F_k at the optimal k")
-    ax.legend(frameon=False); fig.tight_layout()
-    os.makedirs(os.path.join(args.results, "figures"), exist_ok=True)
-    for ext in ("pdf", "png"):
-        fig.savefig(os.path.join(args.results, "figures", f"fig_cnf_size.{ext}"), dpi=200)
 
     n_unf = int((~opt.finished).sum())
     print(f"rows: {len(df)}  jobs (graph,method,solver): {len(opt)}  unfinished: {n_unf}")
