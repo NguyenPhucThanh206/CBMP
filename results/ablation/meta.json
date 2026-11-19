@@ -1,0 +1,93 @@
+{
+ "time": "2026-11-10 18:24:56",
+ "commit": "81ae525ca8fd9b11a43fb1c53e843e14cb41cb8d",
+ "python": "3.14.4",
+ "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+ "cpus": 12,
+ "python-sat": "1.9.dev21",
+ "solver": "cadical195",
+ "reps": 3,
+ "design": "experiments/design.csv",
+ "baseline": "pw_pairwise_none_linear",
+ "stages": {
+  "screening": {
+   "limit": 30.0,
+   "reps": 3,
+   "graphs": [
+    "path_10",
+    "cycle_12",
+    "complete_8",
+    "mesh2d_3x3",
+    "mesh2d_4x4",
+    "mesh2d_5x5",
+    "hypercube_3",
+    "hypercube_4",
+    "kary_2_4",
+    "caterpillar_6_2",
+    "random_10_18",
+    "random_16_40"
+   ],
+   "configs": [
+    "pw_pairwise_none_linear",
+    "pw_pairwise_none_incremental",
+    "pw_pairwise_fix1_linear",
+    "pw_pairwise_fix1_incremental",
+    "pw_seqcounter_none_linear",
+    "pw_seqcounter_none_incremental",
+    "pw_seqcounter_fix1_linear",
+    "pw_seqcounter_fix1_incremental",
+    "pw_bitwise_none_linear",
+    "pw_bitwise_none_incremental",
+    "pw_bitwise_fix1_linear",
+    "pw_bitwise_fix1_incremental",
+    "pw_ladder_none_linear",
+    "pw_ladder_none_incremental",
+    "pw_ladder_fix1_linear",
+    "pw_ladder_fix1_incremental",
+    "ord_window_none_linear",
+    "ord_window_fix1_linear",
+    "ord_pairs_none_linear",
+    "ord_pairs_none_incremental",
+    "ord_pairs_fix1_linear",
+    "ord_pairs_fix1_incremental"
+   ]
+  },
+  "confirmation": {
+   "limit": 60.0,
+   "reps": 3,
+   "graphs": [
+    "path_10",
+    "cycle_12",
+    "complete_8",
+    "mesh2d_3x3",
+    "hypercube_3",
+    "kary_2_3",
+    "caterpillar_4_2",
+    "random_10_18",
+    "path_20",
+    "cycle_24",
+    "complete_12",
+    "mesh2d_3x4",
+    "mesh2d_4x4",
+    "mesh2d_5x5",
+    "mesh2d_6x6",
+    "mesh3d_2x2x3",
+    "mesh3d_3x3x3",
+    "hypercube_4",
+    "hypercube_5",
+    "kary_2_4",
+    "kary_3_3",
+    "caterpillar_6_2",
+    "random_16_40",
+    "random_24_60"
+   ],
+   "configs": [
+    "pw_pairwise_none_linear",
+    "pw_pairwise_fix1_linear",
+    "pw_seqcounter_fix1_linear",
+    "ord_window_fix1_linear"
+   ]
+  }
+ },
+ "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX"
+}

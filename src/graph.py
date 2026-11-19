@@ -23,6 +23,14 @@ class Graph:
     def m(self):
         return len(self.edges)
 
+    def adjacency(self):
+        """Neighbour lists, one per vertex."""
+        adj = [[] for _ in range(self.n)]
+        for u, v in self.edges:
+            adj[u].append(v)
+            adj[v].append(u)
+        return adj
+
     def degrees(self):
         deg = [0] * self.n
         for u, v in self.edges:

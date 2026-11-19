@@ -2,3 +2,8 @@ python-sat>=1.8
 pandas
 matplotlib
 pytest
+scipy
+ortools>=9.11
+# PuLP 4.x no longer ships the CBC binary that src/baselines/mip.py solves with; the
+# open-source CBC build bundled up to 3.x is what compare.csv was measured with.
+pulp>=3,<4

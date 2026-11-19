@@ -78,8 +78,13 @@ có mặt trong CNF của order-window (`y[u,0]` là hằng 0 nên rút gọn c�
   k-ary tree, caterpillar) và 3 đồ thị ngẫu nhiên, n từ 7 đến 36, tăng dần theo từng họ (`src/benchmark.py`).
   3 phương pháp (pairwise, order-window, order-pairs) × 2 bộ giải (CaDiCaL 1.9.5, Glucose 4),
   giới hạn 60 s cho mỗi F_k, tăng k từ lb. Tổng 314 dòng; 138 SAT, 170 UNSAT, 6 TIMEOUT.
-- Đồ thị lớn hơn (Harwell–Boeing, tới hàng nghìn đỉnh) chưa đưa vào: chưa có file dữ liệu, và encoding
-  SAT tăng nhanh theo n, nên tăng dần |V|,|E| như checklist đề xuất.
+- Registry thống nhất `src/instances.py` trả (name, family, graph) cho 24 đồ thị tự sinh và 13 file
+  `matrix/*.mtx` (kèm sha256). Tên file chuẩn hoá: `can___24.mtx` -> `can_24` (tên cũ `hb/can_24` vẫn
+  tra được qua alias). `benchmarks/known_optima.csv` giữ Cb* đã biết (từ `legacy/cbmp.py:TESTS`) và
+  `src/summarize.py` audit mọi giá trị đó.
+- Đồ thị Harwell–Boeing (n <= 100) chạy bằng `src/scale.py` với order-window + `fix1`, kèm tách thành
+  phần và gap LB–UB; kết quả ở `results/scale/` và `docs/SCALE.md`. Encoding vẫn tăng theo n^2 nên các
+  ma trận lớn hơn trong bộ HB chưa chạy nổi trong 300 s (xem giới hạn trong `docs/SCALE.md`).
 
 ## 6. Kết quả benchmark khởi đầu
 
@@ -105,9 +110,10 @@ và khớp giá trị đã biết (path và cycle: 1, complete: floor(n/2)).
 
 - Mỗi F_k chỉ chạy một lần, một máy (container đám mây), một đồ thị mỗi cấu hình, không kiểm định thống kê.
   Chênh lệch lớn như trên là tín hiệu rõ, còn chênh lệch dưới khoảng hai lần trên đồ thị nhỏ thì không diễn giải.
-- Không tách được nguyên nhân: so sánh pairwise và order đổi đồng thời ba thứ (phần hoán vị, cách mã hoá
-  cạnh, số biến phụ). Muốn quy cho từng yếu tố phải chạy thí nghiệm ablation (ví dụ pairwise với
-  `amo=seqcounter` để tách riêng ảnh hưởng của AMO; mã đã hỗ trợ).
+- Tách nguyên nhân: Phase 3 đã chạy ablation từng nhân tố (`experiments/design.csv`, `src/experiments.py`,
+  `src/stats.py`, kết quả ở `docs/ABLATION.md`). Kết quả vẫn bị giới hạn bởi bộ 24 đồ thị nhỏ: chỉ 6 đồ thị
+  đủ lớn để thời gian mã hoá chi phối, nên kiểm định ghép cặp không đạt ý nghĩa sau hiệu chỉnh Holm; các
+  phát biểu hiện là ước lượng hiệu ứng (tổng thời gian, số đồ thị giải xong, Cliff's δ).
 - Cận dưới lb và tối ưu chỉ kiểm chứng bằng brute-force với n <= 8 (và so khớp chéo giữa hai encoding
   với n tới 13); với đồ thị lớn hơn dựa vào sự đồng thuận của ba cấu hình và hai bộ giải.
 - Bộ benchmark là đồ thị nhỏ tự sinh; chưa dùng 113 đồ thị trong bài báo tham khảo.
@@ -120,17 +126,35 @@ và khớp giá trị đã biết (path và cycle: 1, complete: floor(n/2)).
 - [x] Cả hai đối chiếu ví dụ n=8, k=2 và cặp nhãn 1, 7. Mục 4; `test_spec_*`.
 - [x] Bộ benchmark ban đầu và cách ghi n, m, k, SAT/UNSAT, thời gian, nghiệm. Mục 5, 6; `results/`.
 
-Kiểm thử (50 test, `python -m pytest tests -q`): với mọi đồ thị 4 đỉnh (64 đồ thị) và mọi k, **tập nghiệm chiếu**
+Kiểm thử (115 test, `python -m pytest tests -q`): với mọi đồ thị 4 đỉnh (64 đồ thị) và mọi k, **tập nghiệm chiếu**
 của mỗi cấu hình (8 cấu hình) bằng đúng tập các nhãn thoả CB<=k từ brute-force; tương tự với đồ thị ngẫu nhiên
 n=5,6; SAT/UNSAT khớp brute-force với n tới 8; ba encoding đồng thuận trên đồ thị tới n=14. Ba lỗi cố ý
 chèn thử (lệch cửa sổ, dùng |a-b| thay cho d_n, sai bound cardinality) đều làm test thất bại.
 
 ## 9. Bước tiếp theo (ngoài tuần đầu)
 
-- Thực nghiệm so sánh SAT với ILP/CP (CP-SAT, CPLEX CP/MIP, Gurobi) theo yêu cầu bài tập; chú ý giới hạn
-  kích thước của bản miễn phí.
+- So sánh SAT với ILP/CP (đã làm, Phase 4): `src/baselines/cpsat.py` (OR-Tools CP-SAT, minimize `cb` trực tiếp),
+  `src/baselines/mip.py` (PuLP + CBC, big-M, giới hạn n <= 14), `src/baselines/local_search.py` (NILS, chỉ cận trên);
+  driver `src/compare.py` chạy 4 paradigm trên cùng 24 đồ thị, cùng giới hạn 20 s, 3 lần lặp → `results/compare.csv`,
+  bảng và hình trong `docs/COMPARE.md`. Không dùng CPLEX/Gurobi (bản miễn phí): kết quả chỉ nói về CP-SAT/CBC.
+  Kiểm chứng chéo 4 mô hình trên 8 đồ thị n <= 9 khớp brute force (`tests/test_baselines.py`).
 - Thử AMO/ALO khác (binary, commander, product, sequential) cho phần hoán vị.
-- Phá đối xứng: xoay nhãn bảo toàn d_n nên có thể cố định một đỉnh vào nhãn 1 (chưa cài).
-- Đồ thị lớn hơn và Harwell–Boeing; hình vẽ bằng cnsplots; báo cáo theo mẫu Elsevier.
+- Phá đối xứng (đã cài, Phase 2): `symmetry` = `none` (mặc định) | `fix1` | `fix1+reflect` trong cả hai
+  encoding. `fix1` cố định đỉnh bậc lớn nhất vào nhãn 1; `fix1+reflect` thêm ràng buộc "một láng giềng nằm
+  trong nửa đầu cửa sổ của nhãn 1". Chứng minh WLOG nằm trong docstring, kiểm chứng exhaustive toàn bộ đồ thị
+  n ≤ 5 sau khi chuẩn hoá theo nhóm quay/phản chiếu (`tests/test_symmetry.py`).
+- Incremental SAT (đã cài, Phase 2): `solve.minimize_incremental` dùng một solver, bắt đầu k = n//2 và thêm
+  mệnh đề khi tụt k. Số liệu: `docs/TUNING.md` — chỉ 5/27 cặp đạt speedup ≥ 2×, tập trung ở `hypercube_5`
+  và `mesh3d_3x3x3`; trên đồ thị nhỏ gần như hoà hoặc chậm hơn, nên đây là kết quả âm ở mức tổng thể.
+- Nguyên nhân pairwise vs order: `experiments/design.csv` + `src/experiments.py` + `src/stats.py`
+  (ablation từng nhân tố); kết quả trong `docs/ABLATION.md`.
+- Quy mô (đã làm, Phase 5): `src/instances.py` (registry + sha256), `src/preprocess.py` (tách thành phần,
+  ghép khối nhãn có kiểm chứng), `src/scale.py` (chạy `matrix/`, ghi LB–UB gap, `peak_mb`), `docs/SCALE.md`;
+  cột `peak_mb/conflicts/decisions` thêm cuối schema `results.csv`. Bản legacy chuyển sang `legacy/cbmp.py`.
+  Còn lại: hình vẽ bằng cnsplots, báo cáo theo mẫu Elsevier. `make report` (Phase 6) đã sinh đủ: 5 hình
+  trong `results/figures/` (kích thước CNF, vòng tròn 4 đồ thị đại diện, k* theo n và theo bậc,
+  cactus thời gian, heatmap phương pháp × đồ thị), 5 bảng LaTeX trong `results/tables/`, và
+  `docs/REPORT.md` theo bố cục Elsevier; `src/report.py --check` xác nhận mọi số trong mục Kết quả
+  và Thảo luận đều đọc từ CSV.
 - Câu hỏi nên hỏi thầy: bài toán quyết định tăng dần k hay nhị phân; bộ dữ liệu và quy mô tối đa; có cần so sánh
   với metaheuristic NILS không; có cần Incremental SAT cho CBMP (đề chỉ yêu cầu cho BMP, BCP, GCP).

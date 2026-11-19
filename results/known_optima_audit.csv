@@ -1,0 +1,29 @@
+graph,n,cb_known,cb_found,source,checked
+bcspwr01,39,4,,Table A.2,no run
+can_24,24,5,,Table A.2,no run
+caterpillar3,9,3,,Table A.1,no run
+caterpillar4,14,3,,Table A.1,no run
+caterpillar5,20,4,,Table A.1,no run
+caterpillar6,27,5,,Table A.1,no run
+caterpillar7,35,6,,Table A.1,no run
+cycle_20,20,1,,Table A.1,no run
+cycle_25,25,1,,Table A.1,no run
+cycle_30,30,1,,Table A.1,no run
+cycle_35,35,1,,Table A.1,no run
+cycle_40,40,1,,Table A.1,no run
+jgl009,9,4,,Table A.2,no run
+jgl011,11,5,,Table A.2,no run
+kary_2_5,31,4,,Table A.1,no run
+kary_3_4,40,7,,Table A.1,no run
+mesh2d_5x4,20,4,,Table A.1,no run
+mesh2d_5x5,25,5,5,Table A.1,ok
+mesh2d_5x6,30,5,,Table A.1,no run
+mesh2d_5x7,35,5,,Table A.1,no run
+mesh2d_5x8,40,5,,Table A.1,no run
+path_20,20,1,1,Table A.1,ok
+path_25,25,1,,Table A.1,no run
+path_30,30,1,,Table A.1,no run
+path_35,35,1,,Table A.1,no run
+path_40,40,1,,Table A.1,no run
+pores_1,30,7,,Table A.2,no run
+rgg010,10,5,,Table A.2,no run

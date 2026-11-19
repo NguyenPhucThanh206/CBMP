@@ -1,0 +1,16 @@
+name,family,n,m,max_deg,components,k_lb_bound,k_lb,k_ub,status,gap,n_vars,n_clauses,t_ub,t_total,peak_mb,conflicts,decisions,limit,note
+ash85,hb,85,219,9,1,8,9,9,OPTIMAL,0,211652,449098,15.126,30.049,70.5,16808,31287,60.0,layout 10
+bcspwr01,hb,39,46,5,1,4,4,4,OPTIMAL,0,21166,44016,15.007,15.2,70.0,1435,2628,60.0,layout 8; NILS 5 in 15.0s
+bcspwr02,hb,49,59,6,1,5,7,7,OPTIMAL,0,41456,85564,15.065,19.266,70.1,17298,30273,60.0,layout 8; NILS 7 in 15.0s
+bcsstk01,hb,48,176,11,1,9,12,12,OPTIMAL,0,39010,88131,15.16,32.212,70.4,134384,179309,60.0,layout 17; NILS 14 in 15.0s
+can_24,hb,24,68,8,1,5,5,5,OPTIMAL,0,,,0.143,0.143,68.9,0,0,60.0,layout 6; NILS 5 in 0.1s
+curtis54,hb,54,124,15,1,8,8,8,OPTIMAL,0,,,12.406,12.406,69.9,0,0,60.0,layout 13; NILS 8 in 12.2s
+impcol_b,hb,59,281,17,1,14,15,18,TIMEOUT,3,71746,164856,15.337,60.04,70.3,100644,148500,60.0,layout 21; NILS 18 in 15.0s; k=15: timeout after 28s
+jgl009,hb,9,32,8,1,4,4,4,OPTIMAL,0,,,0.004,0.004,68.8,0,0,60.0,layout 4
+jgl011,hb,11,49,10,1,5,5,5,OPTIMAL,0,,,0.005,0.005,68.8,0,0,60.0,layout 5
+nos4,hb,100,247,6,1,9,9,11,TIMEOUT,2,,,15.382,60.061,70.9,0,0,60.0,layout 11; k=9: timeout after 45s
+pores_1,hb,30,103,9,1,6,7,7,OPTIMAL,0,9802,23501,15.011,15.104,69.7,1427,1995,60.0,layout 9; NILS 7 in 15.0s
+rgg010,hb,10,45,9,1,5,5,5,OPTIMAL,0,,,0.004,0.004,68.8,0,0,60.0,layout 5
+will57,hb,57,127,10,1,6,6,6,OPTIMAL,0,64792,139148,15.152,17.822,70.5,7522,18780,60.0,layout 13; NILS 7 in 15.0s
+impcol_b,hb,59,281,17,1,14,16,18,TIMEOUT,2,71746,164294,15.37,300.115,70.1,359737,534556,300.0,layout 21; NILS 18 in 15.0s; k=16: timeout after 227s
+nos4,hb,100,247,6,1,9,10,10,OPTIMAL,0,343002,720169,15.354,89.694,70.8,60502,110452,300.0,layout 11

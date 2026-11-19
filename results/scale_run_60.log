@@ -1,0 +1,14 @@
+ash85            n= 85 OPTIMAL  lb=9 ub=9 gap=0                 30.0s peak=70.5MB
+bcspwr01         n= 39 OPTIMAL  lb=4 ub=4 gap=0                 15.2s peak=70.0MB
+bcspwr02         n= 49 OPTIMAL  lb=7 ub=7 gap=0                 19.3s peak=70.1MB
+bcsstk01         n= 48 OPTIMAL  lb=12 ub=12 gap=0               32.2s peak=70.4MB
+can_24           n= 24 OPTIMAL  lb=5 ub=5 gap=0                  0.1s peak=68.9MB
+curtis54         n= 54 OPTIMAL  lb=8 ub=8 gap=0                 12.4s peak=69.9MB
+impcol_b         n= 59 TIMEOUT  lb=15 ub=18 gap=3               60.0s peak=70.3MB
+jgl009           n=  9 OPTIMAL  lb=4 ub=4 gap=0                  0.0s peak=68.8MB
+jgl011           n= 11 OPTIMAL  lb=5 ub=5 gap=0                  0.0s peak=68.8MB
+nos4             n=100 TIMEOUT  lb=9 ub=11 gap=2                60.1s peak=70.9MB
+pores_1          n= 30 OPTIMAL  lb=7 ub=7 gap=0                 15.1s peak=69.7MB
+rgg010           n= 10 OPTIMAL  lb=5 ub=5 gap=0                  0.0s peak=68.8MB
+will57           n= 57 OPTIMAL  lb=6 ub=6 gap=0                 17.8s peak=70.5MB
+wrote docs/SCALE.md

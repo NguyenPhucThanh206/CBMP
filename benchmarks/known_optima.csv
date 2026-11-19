@@ -1,0 +1,29 @@
+name,n,m,cb_opt,source,legacy_name,note
+path_20,20,19,1,Table A.1,path20,
+path_25,25,24,1,Table A.1,path25,
+path_30,30,29,1,Table A.1,path30,
+path_35,35,34,1,Table A.1,path35,
+path_40,40,39,1,Table A.1,path40,
+cycle_20,20,20,1,Table A.1,cycle20,
+cycle_25,25,25,1,Table A.1,cycle25,
+cycle_30,30,30,1,Table A.1,cycle30,
+cycle_35,35,35,1,Table A.1,cycle35,
+cycle_40,40,40,1,Table A.1,cycle40,
+mesh2d_5x4,20,31,4,Table A.1,mesh2D5x4,
+mesh2d_5x5,25,40,5,Table A.1,mesh2D5x5,
+mesh2d_5x6,30,49,5,Table A.1,mesh2D5x6,
+mesh2d_5x7,35,58,5,Table A.1,mesh2D5x7,
+mesh2d_5x8,40,67,5,Table A.1,mesh2D5x8,
+kary_2_5,31,30,4,Table A.1,tree2x4,
+kary_3_4,40,39,7,Table A.1,tree3x3,
+jgl009,9,32,4,Table A.2,hb/jgl009,matrix/jgl009.mtx
+rgg010,10,45,5,Table A.2,hb/rgg010,matrix/rgg010.mtx
+jgl011,11,49,5,Table A.2,hb/jgl011,matrix/jgl011.mtx
+can_24,24,68,5,Table A.2,hb/can_24,matrix/can___24.mtx
+pores_1,30,103,7,Table A.2,hb/pores_1,matrix/pores_1.mtx
+bcspwr01,39,46,4,Table A.2,hb/bcspwr01,matrix/bcspwr01.mtx
+caterpillar3,9,8,3,Table A.1,caterpillar3,legacy uneven-leg caterpillar; no registry instance
+caterpillar4,14,13,3,Table A.1,caterpillar4,legacy uneven-leg caterpillar; no registry instance
+caterpillar5,20,19,4,Table A.1,caterpillar5,legacy uneven-leg caterpillar; no registry instance
+caterpillar6,27,26,5,Table A.1,caterpillar6,legacy uneven-leg caterpillar; no registry instance
+caterpillar7,35,34,6,Table A.1,caterpillar7,legacy uneven-leg caterpillar; no registry instance
