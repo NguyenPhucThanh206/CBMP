@@ -1,7 +1,8 @@
 """Build every figure, LaTeX table and docs/REPORT.md from the result CSVs.
 
-  python src/report.py           # figures -> results/figures, tables -> results/tables
-  python src/report.py --check   # also audit sections 5-6 of docs/REPORT.md
+  python src/report.py                   # figures, tables and the report
+  python src/report.py --check           # also audit sections 5-6 of the report
+  python src/report.py --results R --doc D   # build from R into D (used by the tests)
 
 The audit re-reads the written report: every numeric token in Results/Discussion must
 appear in a value that was computed from a CSV. Section headings, markdown tables,
@@ -11,26 +12,22 @@ numbering or verbatim data, not measurements. `results/report_audit.csv` lists e
 import argparse
 import json
 import math
-import os
 import re
 import statistics
 import sys
+from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 from src.cyclic import cyc_dist  # noqa: E402
 from src.instances import instance  # noqa: E402
 from src.scale_doc import latest as latest_scale  # noqa: E402
-
-RESULTS = "results"
-FIGDIR = os.path.join(RESULTS, "figures")
-TABDIR = os.path.join(RESULTS, "tables")
-DOC = os.path.join("docs", "REPORT.md")
-AUDIT = os.path.join(RESULTS, "report_audit.csv")
 
 CIRCLE_GRAPHS = ("path_20", "cycle_24", "mesh2d_5x5", "hypercube_4")
 PARADIGMS = ("sat", "cpsat", "mip", "local_search")
@@ -38,7 +35,42 @@ ENCODINGS = ("pairwise", "order", "order_pairs")
 NOISE = 1.5        # a ratio below 1/1.5 or above 1.5 is called a difference (docs/PLAN.md)
 ALPHA = 0.05
 
+BENCH = "results/results.csv"
+SUMMARY = "results/summary.csv"
+SIZES = "results/sizes.csv"
+COMPARE = "results/compare.csv"
+ABLATION = "results/ablation/stats.csv"
+ABLATION_META = "results/ablation/meta.json"
+SCALE = "results/scale/results.csv"
+
 NUM = re.compile(r"\d+(?:\.\d+)?")
+
+
+def fmt(value, digits=2):
+    """Fixed-point text; claims and tables share it so they cannot disagree."""
+    return f"{float(value):.{digits}f}"
+
+
+@dataclass(frozen=True)
+class Paths:
+    results: Path
+    doc: Path
+
+    @property
+    def figures(self):
+        return self.results / "figures"
+
+    @property
+    def tables(self):
+        return self.results / "tables"
+
+    @property
+    def audit(self):
+        return self.results / "report_audit.csv"
+
+    @property
+    def claims(self):
+        return self.results / "report_claims.csv"
 
 
 # ---------------------------------------------------------------------------------------
@@ -46,226 +78,247 @@ NUM = re.compile(r"\d+(?:\.\d+)?")
 # ---------------------------------------------------------------------------------------
 class Claims:
     def __init__(self):
-        self.items = {}
-        self.order = []
+        self._items = {}
 
-    def add(self, key, text, source):
-        if key in self.items:
+    def add(self, key, value, source):
+        if key in self._items:
             raise KeyError(f"duplicate claim {key}")
-        self.items[key] = (str(text), source)
-        self.order.append(key)
+        self._items[key] = (str(value), source)
+
+    def add_many(self, source, items):
+        for key, value in items.items():
+            self.add(key, value, source)
 
     def __getitem__(self, key):
         try:
-            return self.items[key][0]
+            return self._items[key][0]
         except KeyError:
-            raise KeyError(f"no claim {key!r}: compute it in analyse() first") from None
+            raise KeyError(f"no claim {key!r}: compute it in claims() first") from None
 
-    def table(self):
-        return pd.DataFrame([{"key": k, "value": v, "source": s}
-                             for k, (v, s) in self.items.items()])
+    def __len__(self):
+        return len(self._items)
 
     def tokens(self):
-        out = set()
-        for text, _ in self.items.values():
-            out |= set(NUM.findall(text))
-        return out
+        return {tok for text, _ in self._items.values() for tok in NUM.findall(text)}
+
+    def frame(self):
+        return pd.DataFrame([{"key": k, "value": v, "source": s}
+                             for k, (v, s) in self._items.items()])
 
 
-def load(results=RESULTS):
-    def rd(*parts):
-        return pd.read_csv(os.path.join(results, *parts))
+# the paradigm columns the prose quotes (the table shows all of them); None = integer
+CP_CLAIMS = {
+    "sat": {"proven": None, "fast": None},
+    "cpsat": {"proven": None, "feas": None, "rmed": 2, "rmax": 2, "slower": None},
+    "mip": {"proven": None, "graphs": None, "rmed": 2, "rmax": 2},
+    "local_search": {"proven": None, "feas": None, "fast": None, "rmed": 2, "rmax": 2},
+}
 
-    d = {
-        "bench": rd("results.csv"),
-        "summary": rd("summary.csv"),
-        "sizes": rd("sizes.csv"),
-        "compare": rd("compare.csv"),
-        "ablation": rd("ablation", "stats.csv"),
-        "scale": rd("scale", "results.csv"),
-    }
+
+def _claim_rows(C, frame, prefix, source):
+    """cp_<paradigm>_<column> from the same frame the paradigm table is rendered from."""
+    for _, r in frame.iterrows():
+        for col, places in CP_CLAIMS[r["paradigm"]].items():
+            C.add(f"{prefix}_{r['paradigm']}_{col}",
+                  int(r[col]) if places is None else fmt(r[col], places), source)
+
+
+# ---------------------------------------------------------------------------------------
+# data
+# ---------------------------------------------------------------------------------------
+def load(results):
+    """Every CSV/JSON the report reads; a missing optional file becomes empty."""
+    def read(*parts):
+        return pd.read_csv(results.joinpath(*parts))
+
+    d = {"bench": read("results.csv"), "summary": read("summary.csv"),
+         "sizes": read("sizes.csv"), "compare": read("compare.csv"),
+         "ablation": read("ablation", "stats.csv"), "scale": read("scale", "results.csv")}
     for key, name in (("meta", "meta.json"), ("compare_meta", "compare_meta.json"),
-                      ("ablation_meta", os.path.join("ablation", "meta.json")),
-                      ("scale_meta", os.path.join("scale", "meta.json"))):
-        path = os.path.join(results, name)
-        d[key] = json.load(open(path)) if os.path.exists(path) else {}
-    for key, name in (("known_optima_audit.csv", "known_optima_audit.csv"),
-                      ("scale/known_optima_audit.csv", os.path.join("scale", "known_optima_audit.csv"))):
-        path = os.path.join(results, name)
-        d[key] = pd.read_csv(path) if os.path.exists(path) else pd.DataFrame()
+                      ("ablation_meta", "ablation/meta.json")):
+        path = results / name
+        d[key] = json.loads(path.read_text()) if path.exists() else {}
+    for key, name in (("known_optima_audit", "known_optima_audit.csv"),
+                      ("scale_audit", "scale/known_optima_audit.csv")):
+        path = results / name
+        d[key] = pd.read_csv(path) if path.exists() else pd.DataFrame()
     return d
 
 
-# ---------------------------------------------------------------------------------------
-# analysis
-# ---------------------------------------------------------------------------------------
-def analyse(d):
-    C = Claims()
+def derive(d):
+    """Everything the figures, tables and claims are a projection of."""
     bench, summary, sizes = d["bench"], d["summary"], d["sizes"]
     cm, ab, sc = d["compare"], d["ablation"], d["scale"]
-    meta, cmeta, ameta = d["meta"], d["compare_meta"], d["ablation_meta"]
-    SRC = "results/results.csv"
 
-    C.add("n_graphs", summary.graph.nunique(), "results/summary.csv")
-    C.add("n_families", summary.family.nunique(), "results/summary.csv")
-    C.add("n_rows_bench", len(bench), SRC)
-    for m in ENCODINGS:
-        C.add(f"n_proven_{m}", int(summary[f"k_opt_{m}"].notna().sum()), "results/summary.csv")
-
-    ref = bench[bench.solver == "cadical195"]
-    per = ref.groupby(["method", "graph"]).t_total.sum().unstack(0)
+    per = (bench[bench.solver == "cadical195"]
+           .groupby(["method", "graph"]).t_total.sum().unstack(0))
     kopt = summary.set_index("graph")[[f"k_opt_{m}" for m in ENCODINGS]].min(axis=1)
-    for m in ENCODINGS:
-        C.add(f"t_tot_{m}", f"{per[m].sum():.3f}", SRC)
-        C.add(f"t_med_{m}", f"{per[m].median():.4f}", SRC)
-        C.add(f"t_max_{m}", f"{per[m].max():.3f}", SRC)
-    for m in ("order", "order_pairs"):
-        r = (per[m] / per["pairwise"]).dropna()
-        C.add(f"r_{m}_med", f"{r.median():.3f}", SRC)
-        C.add(f"r_{m}_max", f"{r.max():.2f}", SRC)
-        C.add(f"r_{m}_slower", int((r > NOISE).sum()), SRC)
-        C.add(f"r_{m}_faster", int((r < 1 / NOISE).sum()), SRC)
 
-    # CNF size at k*, by construction (results/sizes.csv)
-    cl = sizes.pivot_table(index="graph", columns="method", values="n_clauses")
-    va = sizes.pivot_table(index="graph", columns="method", values="n_vars")
-    C.add("sz_clause_med", f"{(cl['order'] / cl['pairwise']).median():.3f}", "results/sizes.csv")
-    C.add("sz_clause_max", f"{(cl['order'] / cl['pairwise']).max():.2f}", "results/sizes.csv")
-    C.add("sz_var_med", f"{(va['order'] / va['pairwise']).median():.2f}", "results/sizes.csv")
-    C.add("sz_op_clause_med", f"{(cl['order_pairs'] / cl['pairwise']).median():.3f}",
-          "results/sizes.csv")
-    C.add("sz_op_clause_max", f"{(cl['order_pairs'] / cl['pairwise']).max():.2f}",
-          "results/sizes.csv")
-    big = sizes.sort_values("n_clauses").iloc[-1]
-    C.add("sz_big_n", int(big.n), "results/sizes.csv")
-    C.add("sz_big_clauses", int(big.n_clauses), "results/sizes.csv")
-    C.add("sz_big_vars", int(big.n_vars), "results/sizes.csv")
-    C.add("sz_big_k", int(big.k), "results/sizes.csv")
-    C.add("sz_big_method", big.method, "results/sizes.csv")
+    med = (cm[cm.status != "SKIPPED"]
+           .pivot_table(index="graph", columns="paradigm", values="t_total", aggfunc="median"))
+    ratio = med.div(med["sat"], axis=0)              # vs SAT: tables and text
+    ratio_fast = med.div(med.min(axis=1), axis=0)    # vs the fastest: the heatmap
 
-    # four paradigms on the same graphs
-    run = cm[cm.status != "SKIPPED"]
-    med = run.pivot_table(index="graph", columns="paradigm", values="t_total", aggfunc="median")
-    ratio = med.div(med["sat"], axis=0)        # vs the SAT configuration: table and text
-    ratio_fast = med.div(med.min(axis=1), axis=0)   # vs the fastest: the heatmap
-    C.add("cp_n", cm.graph.nunique(), "results/compare.csv")
-    C.add("cp_runs", len(cm), "results/compare.csv")
-    for p in PARADIGMS:
-        sub = cm[cm.paradigm == p]
-        C.add(f"cp_{p}_proven", sub[sub.status == "OPTIMAL"].graph.nunique(), "results/compare.csv")
-        C.add(f"cp_{p}_feas", sub[sub.status == "FEASIBLE"].graph.nunique(), "results/compare.csv")
-        C.add(f"cp_{p}_skip", sub[sub.status == "SKIPPED"].graph.nunique(), "results/compare.csv")
-        C.add(f"cp_{p}_graphs", sub[sub.status != "SKIPPED"].graph.nunique(), "results/compare.csv")
-        m = med[p].dropna()
-        C.add(f"cp_{p}_sum", f"{m.sum():.2f}", "results/compare.csv")
-        C.add(f"cp_{p}_med", f"{m.median():.4f}", "results/compare.csv")
-        r = ratio[p].dropna()
-        C.add(f"cp_{p}_rmed", f"{r.median():.2f}", "results/compare.csv")
-        C.add(f"cp_{p}_rmax", f"{r.max():.2f}", "results/compare.csv")
-        C.add(f"cp_{p}_slower", int((r > NOISE).sum()), "results/compare.csv")
-        fast = (med[p].notna() & ((ratio_fast[p] - 1).abs() < 1e-9)).sum()
-        C.add(f"cp_{p}_fast", int(fast), "results/compare.csv")
+    conf = ab[ab.stage == "confirmation"].sort_values("mean_rank")
+    base = ab[ab.config_id == d["ablation_meta"].get("baseline", "")]
+    if base[base.stage == "confirmation"].empty:
+        base = base[base.stage == "screening"]
+    else:
+        base = base[base.stage == "confirmation"]
+
     ls = cm[cm.paradigm == "local_search"].groupby("graph").k.min()
     ok = int((ls == kopt.reindex(ls.index)).sum())
-    C.add("cp_ls_ok", ok, "results/compare.csv")
-    C.add("cp_ls_bad", len(ls) - ok, "results/compare.csv")
-    C.add("cp_ls_within", int((ratio_fast["local_search"] <= NOISE).sum()),
-          "results/compare.csv")
 
-    # ablation
-    conf = ab[ab.stage == "confirmation"].sort_values("mean_rank")
-    best = conf.iloc[0]
-    C.add("ab_nconf", len(conf), "results/ablation/stats.csv")
-    C.add("ab_best_id", best.config_id, "results/ablation/stats.csv")
-    C.add("ab_best_solved", f"{int(best.solved)}/{int(best.n_graphs)}", "results/ablation/stats.csv")
-    C.add("ab_best_rmed", f"{best.median_ratio:.3f}", "results/ablation/stats.csv")
-    C.add("ab_best_p", f"{best.p_holm:.4f}", "results/ablation/stats.csv")
-    C.add("ab_best_rank", f"{best.mean_rank:.3f}", "results/ablation/stats.csv")
-    base_id = ameta.get("baseline", "")
-    brow = ab[(ab.stage == "confirmation") & (ab.config_id == base_id)]
-    if brow.empty:
-        brow = ab[(ab.stage == "screening") & (ab.config_id == base_id)]
-    if not brow.empty:
-        b0 = brow.iloc[0]
-        C.add("ab_base_id", b0.config_id, "results/ablation/stats.csv")
-        C.add("ab_base_solved", f"{int(b0.solved)}/{int(b0.n_graphs)}",
-              "results/ablation/stats.csv")
-        C.add("ab_base_rmed", f"{b0.median_ratio:.3f}", "results/ablation/stats.csv")
-    scr = ab[ab.stage == "screening"]
-    C.add("ab_nscreen", len(scr), "results/ablation/stats.csv")
-    C.add("ab_screen_graphs", int(scr.n_graphs.max()), "results/ablation/stats.csv")
+    return {
+        "per": per, "kopt": kopt, "med": med, "ratio": ratio, "ratio_fast": ratio_fast,
+        "clauses": sizes.pivot_table(index="graph", columns="method", values="n_clauses"),
+        "nvars": sizes.pivot_table(index="graph", columns="method", values="n_vars"),
+        "max_deg": bench.groupby("graph").max_deg.first(),
+        "paradigms": paradigm_frame(cm, med, ratio, ratio_fast),
+        "ls": {"ok": ok, "bad": len(ls) - ok,
+               "within": int((ratio_fast["local_search"] <= NOISE).sum())},
+        "conf": conf, "best": conf.iloc[0],
+        "base": base.iloc[0] if len(base) else None,
+        "screening": ab[ab.stage == "screening"],
+        "srows": sorted(latest_scale(sc.to_dict("records")), key=lambda r: int(r["n"])),
+    }
+
+
+def paradigm_frame(cm, med, ratio, ratio_fast):
+    rows = []
+    for p in PARADIGMS:
+        sub = cm[cm.paradigm == p]
+        m, r = med[p].dropna(), ratio[p].dropna()
+        rows.append({
+            "paradigm": p,
+            "proven": sub[sub.status == "OPTIMAL"].graph.nunique(),
+            "feas": sub[sub.status == "FEASIBLE"].graph.nunique(),
+            "skip": sub[sub.status == "SKIPPED"].graph.nunique(),
+            "graphs": sub[sub.status != "SKIPPED"].graph.nunique(),
+            "sum": m.sum(), "med": m.median(), "rmed": r.median(), "rmax": r.max(),
+            "slower": int((r > NOISE).sum()),
+            "fast": int((med[p].notna() & ((ratio_fast[p] - 1).abs() < 1e-9)).sum()),
+        })
+    return pd.DataFrame(rows)
+
+
+def claims(d, T):
+    C = Claims()
+    summary, sizes, cm = d["summary"], d["sizes"], d["compare"]
+    cmeta, ameta = d["compare_meta"], d["ablation_meta"]
+
+    C.add_many(SUMMARY, {
+        "n_graphs": summary.graph.nunique(),
+        "n_families": summary.family.nunique(),
+        **{f"n_proven_{m}": int(summary[f"k_opt_{m}"].notna().sum()) for m in ENCODINGS},
+    })
+    for m in ENCODINGS:
+        C.add(f"t_tot_{m}", fmt(T["per"][m].sum(), 3), BENCH)
+    for m in ("order", "order_pairs"):
+        r = (T["per"][m] / T["per"]["pairwise"]).dropna()
+        C.add_many(BENCH, {f"r_{m}_med": fmt(r.median(), 3), f"r_{m}_max": fmt(r.max(), 2),
+                           f"r_{m}_slower": int((r > NOISE).sum())})
+    C.add("r_order_faster",
+          int((T["per"]["order"] / T["per"]["pairwise"] < 1 / NOISE).sum()), BENCH)
+
+    cl, va = T["clauses"], T["nvars"]
+    C.add_many(SIZES, {
+        "sz_clause_med": fmt((cl["order"] / cl["pairwise"]).median(), 3),
+        "sz_clause_max": fmt((cl["order"] / cl["pairwise"]).max(), 2),
+        "sz_var_med": fmt((va["order"] / va["pairwise"]).median(), 2),
+        "sz_op_clause_med": fmt((cl["order_pairs"] / cl["pairwise"]).median(), 3),
+        "sz_op_clause_max": fmt((cl["order_pairs"] / cl["pairwise"]).max(), 2),
+    })
+    big = sizes.sort_values("n_clauses").iloc[-1]
+    C.add_many(SIZES, {"sz_big_n": int(big.n), "sz_big_clauses": int(big.n_clauses),
+                       "sz_big_vars": int(big.n_vars), "sz_big_k": int(big.k),
+                       "sz_big_method": big.method})
+
+    C.add_many(COMPARE, {"cp_n": cm.graph.nunique(), "cp_runs": len(cm)})
+    _claim_rows(C, T["paradigms"], "cp", COMPARE)
+    C.add_many(COMPARE, {"cp_ls_ok": T["ls"]["ok"], "cp_ls_bad": T["ls"]["bad"],
+                         "cp_ls_within": T["ls"]["within"]})
+
+    best = T["best"]
+    C.add_many(ABLATION, {"ab_nconf": len(T["conf"]), "ab_best_id": best.config_id,
+                          "ab_best_solved": f"{int(best.solved)}/{int(best.n_graphs)}",
+                          "ab_best_rmed": fmt(best.median_ratio, 3),
+                          "ab_best_p": fmt(best.p_holm, 4),
+                          "ab_best_rank": fmt(best.mean_rank, 3),
+                          "ab_nscreen": len(T["screening"]),
+                          "ab_screen_graphs": int(T["screening"].n_graphs.max())})
+    if T["base"] is not None:
+        base = T["base"]
+        C.add_many(ABLATION, {"ab_base_id": base.config_id,
+                              "ab_base_solved": f"{int(base.solved)}/{int(base.n_graphs)}",
+                              "ab_base_rmed": fmt(base.median_ratio, 3)})
     stages = ameta.get("stages", {})
-    C.add("ab_screen_limit", f"{float(stages.get('screening', {}).get('limit', 0)):.0f}",
-          "results/ablation/meta.json")
-    C.add("ab_confirm_limit", f"{float(stages.get('confirmation', {}).get('limit', 0)):.0f}",
-          "results/ablation/meta.json")
+    C.add_many(ABLATION_META, {
+        "ab_screen_limit": fmt(stages.get("screening", {}).get("limit", 0), 0),
+        "ab_confirm_limit": fmt(stages.get("confirmation", {}).get("limit", 0), 0)})
 
-    # Harwell-Boeing / matrix run
-    srows = sorted(latest_scale(sc.to_dict("records")), key=lambda r: int(r["n"]))
-    C.add("sc_n", len(srows), "results/scale/results.csv")
-    C.add("sc_opt", sum(r["status"] == "OPTIMAL" for r in srows), "results/scale/results.csv")
-    C.add("sc_timeout", sum(r["status"] == "TIMEOUT" for r in srows), "results/scale/results.csv")
-    C.add("sc_med_t", f"{statistics.median([float(r['t_total']) for r in srows]):.2f}",
-          "results/scale/results.csv")
+    srows = T["srows"]
     peak = max(srows, key=lambda r: float(r["peak_mb"] or 0))
-    C.add("sc_peak", f"{float(peak['peak_mb']):.1f}", "results/scale/results.csv")
     worst = max(srows, key=lambda r: int(r["gap"] or 0))
-    C.add("sc_worst_gap", int(worst["gap"] or 0), "results/scale/results.csv")
-    C.add("sc_worst_lb", int(worst["k_lb"]), "results/scale/results.csv")
-    C.add("sc_worst_ub", int(worst["k_ub"]), "results/scale/results.csv")
-    C.add("sc_worst_limit", f"{float(worst['limit']):.0f}", "results/scale/results.csv")
     big_opt = max((r for r in srows if r["status"] == "OPTIMAL"), key=lambda r: int(r["n"]))
-    C.add("sc_big_n", int(big_opt["n"]), "results/scale/results.csv")
-    C.add("sc_big_t", f"{float(big_opt['t_total']):.2f}", "results/scale/results.csv")
-    C.add("sc_big_limit", f"{float(big_opt['limit']):.0f}", "results/scale/results.csv")
+    C.add_many(SCALE, {
+        "sc_n": len(srows),
+        "sc_opt": sum(r["status"] == "OPTIMAL" for r in srows),
+        "sc_timeout": sum(r["status"] == "TIMEOUT" for r in srows),
+        "sc_med_t": fmt(statistics.median([float(r["t_total"]) for r in srows]), 2),
+        "sc_peak": fmt(peak["peak_mb"], 1),
+        "sc_worst_gap": int(worst["gap"] or 0), "sc_worst_lb": int(worst["k_lb"]),
+        "sc_worst_ub": int(worst["k_ub"]), "sc_worst_limit": fmt(worst["limit"], 0),
+        "sc_big_n": int(big_opt["n"]), "sc_big_t": fmt(big_opt["t_total"], 2),
+        "sc_big_limit": fmt(big_opt["limit"], 0),
+        "scale_limits": ", ".join(fmt(x, 0) for x in
+                                  sorted({float(r["limit"]) for r in srows})),
+    })
 
-    ka = d["known_optima_audit.csv"]
-    C.add("au_rows", len(ka), "results/known_optima_audit.csv")
-    C.add("au_ok", int((ka.checked == "ok").sum()) if len(ka) else 0,
-          "results/known_optima_audit.csv")
-    sk = d["scale/known_optima_audit.csv"]
-    C.add("au_scale_ok", int((sk.checked == "ok").sum()) if len(sk) else 0,
-          "results/scale/known_optima_audit.csv")
-    C.add("au_scale_rows", len(sk), "results/scale/known_optima_audit.csv")
+    ka, sk = d["known_optima_audit"], d["scale_audit"]
+    C.add_many("results/known_optima_audit.csv",
+               {"au_rows": len(ka), "au_ok": int((ka.checked == "ok").sum()) if len(ka) else 0})
+    C.add_many("results/scale/known_optima_audit.csv",
+               {"au_scale_ok": int((sk.checked == "ok").sum()) if len(sk) else 0,
+                "au_scale_rows": len(sk)})
 
-    # experimental setup
-    C.add("cpus", cmeta.get("cpus", "?"), "results/compare_meta.json")
-    C.add("machine", cmeta.get("cpu", "unknown"), "results/compare_meta.json")
-    C.add("compare_limit", f"{float(cmeta.get('limit', 0)):.0f}", "results/compare_meta.json")
-    C.add("compare_reps", cmeta.get("reps", "?"), "results/compare_meta.json")
-    C.add("py_compare", cmeta.get("python", "?"), "results/compare_meta.json")
-    C.add("pysat", cmeta.get("sat", {}).get("python-sat", "?"), "results/compare_meta.json")
-    C.add("ortools", cmeta.get("cpsat", {}).get("version", "?"), "results/compare_meta.json")
-    C.add("pulp", cmeta.get("mip", {}).get("version", "?"), "results/compare_meta.json")
-    C.add("mip_maxn", cmeta.get("mip", {}).get("max_n", "?"), "results/compare_meta.json")
-    C.add("py_bench", meta.get("python", "?"), "results/meta.json")
-    C.add("bench_cpus", meta.get("cpus", "?"), "results/meta.json")
-    C.add("bench_limit", f"{float(meta.get('limit', 0)):.0f}", "results/meta.json")
-    C.add("scale_limits", ", ".join(f"{x:.0f}" for x in
-                                    sorted({float(r["limit"]) for r in srows})),
-          "results/scale/results.csv")
-    C.add("alpha", f"{ALPHA:g}", "docs/PLAN.md")
-    C.add("noise", f"{NOISE:g}", "docs/PLAN.md")
-
-    derived = {"per": per, "kopt": kopt, "med": med, "ratio": ratio,
-               "ratio_fast": ratio_fast, "conf": conf, "base_row": brow, "srows": srows,
-               "peak": peak}
-    return C, derived
+    C.add_many("results/compare_meta.json", {
+        "cpus": cmeta.get("cpus", "?"), "machine": cmeta.get("cpu", "unknown"),
+        "compare_limit": fmt(cmeta.get("limit", 0), 0),
+        "compare_reps": cmeta.get("reps", "?"), "py_compare": cmeta.get("python", "?"),
+        "pysat": cmeta.get("sat", {}).get("python-sat", "?"),
+        "ortools": cmeta.get("cpsat", {}).get("version", "?"),
+        "pulp": cmeta.get("mip", {}).get("version", "?"),
+        "mip_maxn": cmeta.get("mip", {}).get("max_n", "?"),
+    })
+    meta = d["meta"]
+    C.add_many("results/meta.json", {"py_bench": meta.get("python", "?"),
+                                     "bench_cpus": meta.get("cpus", "?"),
+                                     "bench_limit": fmt(meta.get("limit", 0), 0)})
+    C.add_many("docs/PLAN.md", {"alpha": f"{ALPHA:g}", "noise": f"{NOISE:g}"})
+    return C
 
 
 # ---------------------------------------------------------------------------------------
 # figures
 # ---------------------------------------------------------------------------------------
-def _save(fig, name):
-    os.makedirs(FIGDIR, exist_ok=True)
-    for ext in ("pdf", "png"):
-        fig.savefig(os.path.join(FIGDIR, f"{name}.{ext}"), dpi=200, bbox_inches="tight")
-
-
-def fig_cnf_size(sizes):
+def _plt():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    return plt
+
+
+def _save(fig, name, paths):
+    plt = _plt()
+    paths.figures.mkdir(parents=True, exist_ok=True)
+    for ext in ("pdf", "png"):
+        fig.savefig(paths.figures / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_cnf_size(sizes, paths):
+    plt = _plt()
     fig, ax = plt.subplots(figsize=(5.2, 3.6))
     for meth, mk in (("pairwise", "o"), ("order", "s"), ("order_pairs", "^")):
         sub = sizes[sizes.method == meth].sort_values("n")
@@ -276,8 +329,7 @@ def fig_cnf_size(sizes):
     ax.set_ylabel("clauses of F_k at the optimal k")
     ax.legend(frameon=False)
     fig.tight_layout()
-    _save(fig, "fig_cnf_size")
-    plt.close(fig)
+    _save(fig, "fig_cnf_size", paths)
 
 
 def _labeling(bench, graph, k):
@@ -291,31 +343,22 @@ def _labeling(bench, graph, k):
     return out
 
 
-def fig_circle(bench, kopt):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.collections import LineCollection
+def fig_circle(bench, kopt, paths):
+    plt = _plt()
     from matplotlib.cm import ScalarMappable
+    from matplotlib.collections import LineCollection
     from matplotlib.colors import Normalize
 
-    norm = Normalize(0, 1)
     fig, axes = plt.subplots(2, 2, figsize=(8.4, 8.4))
     for ax, name in zip(axes.ravel(), CIRCLE_GRAPHS):
         g = instance(name)["graph"]
         k = int(kopt[name])
         lab = _labeling(bench, name, k)
-        n = g.n
-        pos = {}
-        for v in range(n):
-            ang = 2 * math.pi * (lab[v] - 1) / n
-            pos[v] = (math.cos(ang), math.sin(ang))
-        segs, cols = [], []
-        for u, v in g.edges:
-            d = cyc_dist(lab[u], lab[v], n)
-            segs.append([pos[u], pos[v]])
-            cols.append(d / k if k else 0.0)
-        ax.add_collection(LineCollection(segs, colors=[plt.cm.viridis(c) for c in cols],
+        pos = {v: (math.cos(2 * math.pi * (lab[v] - 1) / g.n),
+                   math.sin(2 * math.pi * (lab[v] - 1) / g.n)) for v in range(g.n)}
+        cols = [cyc_dist(lab[u], lab[v], g.n) / k for u, v in g.edges]
+        ax.add_collection(LineCollection([[pos[u], pos[v]] for u, v in g.edges],
+                                         colors=[plt.cm.viridis(c) for c in cols],
                                          linewidths=0.8, alpha=0.75))
         ax.scatter([p[0] for p in pos.values()], [p[1] for p in pos.values()],
                    s=14, color="black", zorder=3)
@@ -323,47 +366,36 @@ def fig_circle(bench, kopt):
         ax.set_ylim(-1.15, 1.15)
         ax.set_aspect("equal")
         ax.axis("off")
-        ax.set_title(f"{name}: n={n}, m={g.m}, k*={k}", fontsize=9)
-    cb = fig.colorbar(ScalarMappable(norm=norm, cmap="viridis"), ax=axes, shrink=0.6,
-                      pad=0.02)
+        ax.set_title(f"{name}: n={g.n}, m={g.m}, k*={k}", fontsize=9)
+    cb = fig.colorbar(ScalarMappable(norm=Normalize(0, 1), cmap="viridis"), ax=axes,
+                      shrink=0.6, pad=0.02)
     cb.set_label("d_n(f(u), f(v)) / k*")
-    _save(fig, "fig_circle")
-    plt.close(fig)
+    _save(fig, "fig_circle", paths)
 
 
-def fig_kstar(summary, bench):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    k = summary.assign(k=summary[[f"k_opt_{m}" for m in ENCODINGS]].min(axis=1)).dropna(subset=["k"])
-    deg = bench.groupby("graph").max_deg.first()
-    k = k.assign(max_deg=k.graph.map(deg))
+def fig_kstar(summary, kopt, max_deg, paths):
+    plt = _plt()
+    k = summary.assign(k=summary.graph.map(kopt), max_deg=summary.graph.map(max_deg))
+    k = k.dropna(subset=["k"])
     fams = list(dict.fromkeys(k.family))
     colors = {f: f"C{i % 10}" for i, f in enumerate(fams)}
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.0, 3.6))
     for f in fams:
         sub = k[k.family == f].sort_values("n")
         a1.plot(sub.n, sub.k, marker="o", ms=3.5, lw=1, color=colors[f], label=f)
+        a2.plot(sub.max_deg, sub.k, lw=0.6, color=colors[f], alpha=0.5)
+    a2.scatter(k.max_deg, k.k, s=18, c=[colors[f] for f in k.family])
     a1.set_xlabel("n")
     a1.set_ylabel("k*")
     a1.legend(frameon=False, fontsize=7, ncol=2)
-    a2.scatter(k.max_deg, k.k, s=18, c=[colors[f] for f in k.family])
     a2.set_xlabel("max degree")
     a2.set_ylabel("k*")
-    for f in fams:
-        sub = k[k.family == f].sort_values("n")
-        a2.plot(sub.max_deg, sub.k, lw=0.6, color=colors[f], alpha=0.5)
     fig.tight_layout()
-    _save(fig, "fig_kstar")
-    plt.close(fig)
+    _save(fig, "fig_kstar", paths)
 
 
-def fig_cactus(med):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
+def fig_cactus(med, paths):
+    plt = _plt()
     fig, ax = plt.subplots(figsize=(6.4, 4.0))
     for p in PARADIGMS:
         t = med[p].dropna().sort_values().to_numpy()
@@ -374,141 +406,148 @@ def fig_cactus(med):
     ax.set_xticks(range(1, len(med) + 1, 2))
     ax.legend(frameon=False)
     fig.tight_layout()
-    _save(fig, "fig_cactus")
-    plt.close(fig)
+    _save(fig, "fig_cactus", paths)
 
 
-def fig_heatmap(med, ratio):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    order = list(med.index)
-    mat = ratio.loc[order, list(med.columns)].to_numpy()
+def fig_heatmap(ratio, paths):
+    plt = _plt()
     from matplotlib.colors import LogNorm
+
+    mat = ratio.to_numpy()
     fig, ax = plt.subplots(figsize=(10.0, 2.8))
     im = ax.imshow(mat.T, aspect="auto", cmap="magma_r",
                    norm=LogNorm(vmin=1, vmax=max(2.0, float(mat[mat == mat].max()))))
-    ax.set_xticks(range(len(order)))
-    ax.set_xticklabels(order, rotation=90, fontsize=6)
-    ax.set_yticks(range(len(med.columns)))
-    ax.set_yticklabels(list(med.columns), fontsize=8)
+    ax.set_xticks(range(len(ratio.index)))
+    ax.set_xticklabels(ratio.index, rotation=90, fontsize=6)
+    ax.set_yticks(range(len(ratio.columns)))
+    ax.set_yticklabels(ratio.columns, fontsize=8)
     fig.colorbar(im, ax=ax, label="time / fastest")
     fig.tight_layout()
-    _save(fig, "fig_heatmap")
-    plt.close(fig)
+    _save(fig, "fig_heatmap", paths)
+
+
+def draw_figures(d, T, paths):
+    fig_cnf_size(d["sizes"], paths)
+    fig_circle(d["bench"], T["kopt"], paths)
+    fig_kstar(d["summary"], T["kopt"], T["max_deg"], paths)
+    fig_cactus(T["med"], paths)
+    fig_heatmap(T["ratio_fast"], paths)
 
 
 # ---------------------------------------------------------------------------------------
-# LaTeX tables
+# tables: one object per table, rendered as LaTeX on disk and Markdown in the report
 # ---------------------------------------------------------------------------------------
+_ESCAPE = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "#": r"\#", "_": r"\_",
+           "$": r"\$"}
+
+
 def esc(text):
-    s = str(text)
-    for a, b in (("\\", r"\textbackslash{}"), ("&", r"\&"), ("%", r"\%"), ("#", r"\#"),
-                 ("_", r"\_"), ("$", r"\$")):
-        s = s.replace(a, b)
-    return s
+    return re.sub(r"[\\&%#_$]", lambda m: _ESCAPE[m.group()], str(text))
 
 
-def write_tex(name, caption, label, header, rows):
-    os.makedirs(TABDIR, exist_ok=True)
-    align = "l" + "r" * (len(header) - 1)
-    L = ["% generated by src/report.py from results/*.csv",
-         r"\begin{table}[t]", r"\centering", r"\small",
-         f"\\caption{{{caption}}}", f"\\label{{{label}}}",
-         f"\\begin{{tabular}}{{{align}}}", r"\toprule",
-         " & ".join(header) + r" \\", r"\midrule"]
-    L += [" & ".join(esc(c) for c in r) + r" \\" for r in rows]
-    L += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
-    with open(os.path.join(TABDIR, name), "w") as fh:
-        fh.write("\n".join(L) + "\n")
+@dataclass
+class Table:
+    name: str        # file stem in results/tables
+    caption: str
+    label: str
+    header: list
+    rows: list
+
+    def tex(self):
+        align = "l" + "r" * (len(self.header) - 1)
+        L = ["% generated by src/report.py from results/*.csv",
+             r"\begin{table}[t]", r"\centering", r"\small",
+             f"\\caption{{{self.caption}}}", f"\\label{{{self.label}}}",
+             f"\\begin{{tabular}}{{{align}}}", r"\toprule",
+             " & ".join(self.header) + r" \\", r"\midrule"]
+        L += [" & ".join(esc(c) for c in row) + r" \\" for row in self.rows]
+        L += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+        return "\n".join(L) + "\n"
+
+    def md(self):
+        out = ["| " + " | ".join(self.header) + " |",
+               "|" + "|".join("---" for _ in self.header) + "|"]
+        out += ["| " + " | ".join(str(c) for c in row) + " |" for row in self.rows]
+        return "\n".join(out)
 
 
-def md_table(header, rows):
-    out = ["| " + " | ".join(header) + " |",
-           "|" + "|".join("---" for _ in header) + "|"]
-    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
-    return "\n".join(out)
-
-
-def rows_cnf_size(sizes):
-    cl = sizes.pivot_table(index="graph", columns="method", values="n_clauses")
-    va = sizes.pivot_table(index="graph", columns="method", values="n_vars")
-    header = ["method", "vars (median)", "clauses (median)", "vars / pairwise",
-              "clauses / pairwise (median)", "clauses / pairwise (max)"]
+def _cnf_rows(clauses, nvars):
     rows = []
-    for m in ("pairwise", "order", "order_pairs"):
-        rows.append([m, f"{va[m].median():.0f}", f"{cl[m].median():.0f}",
-                     f"{(va[m] / va['pairwise']).median():.2f}",
-                     f"{(cl[m] / cl['pairwise']).median():.3f}",
-                     f"{(cl[m] / cl['pairwise']).max():.2f}"])
-    return header, rows
+    for m in ENCODINGS:
+        rows.append([m, f"{nvars[m].median():.0f}", f"{clauses[m].median():.0f}",
+                     fmt((nvars[m] / nvars["pairwise"]).median(), 2),
+                     fmt((clauses[m] / clauses["pairwise"]).median(), 3),
+                     fmt((clauses[m] / clauses["pairwise"]).max(), 2)])
+    return rows
 
 
-def rows_time(per):
-    header = ["method", "total (s)", "median per graph (s)", "max per graph (s)",
-              "median / pairwise"]
+def _time_rows(per):
     rows = []
     for m in ENCODINGS:
         t = per[m].dropna()
-        rows.append([m, f"{t.sum():.3f}", f"{t.median():.4f}", f"{t.max():.3f}",
-                     f"{(per[m] / per['pairwise']).median():.3f}"])
-    return header, rows
+        rows.append([m, fmt(t.sum(), 3), fmt(t.median(), 4), fmt(t.max(), 3),
+                     fmt((per[m] / per["pairwise"]).median(), 3)])
+    return rows
 
 
-def rows_ablation(conf, base_row):
-    header = ["configuration", "solved", "median t (s)", "median ratio", "ratio sum",
-              "p (Holm)", "mean rank"]
-    rows = []
-    for _, r in conf.iterrows():
-        p = "-" if pd.isna(r.p_holm) else f"{r.p_holm:.4f}"
-        rows.append([r.config_id, f"{int(r.solved)}/{int(r.n_graphs)}",
-                     f"{float(r.median_t):.4f}", f"{r.median_ratio:.3f}",
-                     f"{r.ratio_sum:.4f}", p, f"{r.mean_rank:.3f}"])
-    if len(base_row) and base_row.iloc[0].config_id not in set(conf.config_id):
-        r = base_row.iloc[0]
-        rows.append([r.config_id, f"{int(r.solved)}/{int(r.n_graphs)}",
-                     f"{float(r.median_t):.4f}", f"{r.median_ratio:.3f}",
-                     f"{r.ratio_sum:.4f}", "-", f"{r.mean_rank:.3f}"])
-    return header, rows
+def _ablation_row(r):
+    return [r.config_id, f"{int(r.solved)}/{int(r.n_graphs)}", fmt(r.median_t, 4),
+            fmt(r.median_ratio, 3), fmt(r.ratio_sum, 4),
+            "-" if pd.isna(r.p_holm) else fmt(r.p_holm, 4), fmt(r.mean_rank, 3)]
 
 
-def rows_paradigms(cm, med, ratio, ratio_fast):
-    header = ["paradigm", "graphs", "proven", "feasible", "skipped", "sum of medians (s)",
-              "median ratio vs sat", "max ratio vs sat", "fastest"]
-    rows = []
-    for p in PARADIGMS:
-        sub = cm[cm.paradigm == p]
-        n = sub[sub.status != "SKIPPED"].graph.nunique()
-        r = ratio[p].dropna()
-        m = med[p].dropna()
-        fastest = int((med[p].notna() & ((ratio_fast[p] - 1).abs() < 1e-9)).sum())
-        rows.append([p, str(n), str(sub[sub.status == "OPTIMAL"].graph.nunique()),
-                     str(sub[sub.status == "FEASIBLE"].graph.nunique()),
-                     str(sub[sub.status == "SKIPPED"].graph.nunique()),
-                     f"{m.sum():.2f}", f"{r.median():.2f}", f"{r.max():.2f}", str(fastest)])
-    return header, rows
+def _paradigm_rows(frame):
+    return [[r.paradigm, str(r.graphs), str(r.proven), str(r.feas), str(r.skip),
+             fmt(r["sum"], 2), fmt(r.rmed, 2), fmt(r.rmax, 2), str(r.fast)]
+            for _, r in frame.iterrows()]
 
 
-def rows_hb(srows):
-    header = ["graph", "n", "m", "k_lb", "k_ub", "gap", "status", "t (s)", "peak (MB)",
-              "limit (s)"]
-    rows = []
-    for r in srows:
-        rows.append([r["name"], r["n"], r["m"], r["k_lb"], r["k_ub"] or "-",
-                     r["gap"] if r["gap"] != "" else "-", r["status"],
-                     f"{float(r['t_total']):.2f}", f"{float(r['peak_mb'] or 0):.1f}",
-                     f"{float(r['limit']):.0f}"])
-    return header, rows
+def _hb_rows(srows):
+    return [[r["name"], r["n"], r["m"], r["k_lb"], r["k_ub"] or "-",
+             r["gap"] if r["gap"] != "" else "-", r["status"], fmt(r["t_total"], 2),
+             fmt(r["peak_mb"] or 0, 1), fmt(r["limit"], 0)] for r in srows]
+
+
+def build_tables(T):
+    abl_rows = [_ablation_row(r) for _, r in T["conf"].iterrows()]
+    return {
+        "cnf": Table("tab_cnf_size", "CNF size at the optimal k, by encoding.", "tab:cnf",
+                     ["method", "vars (median)", "clauses (median)", "vars / pairwise",
+                      "clauses / pairwise (median)", "clauses / pairwise (max)"],
+                     _cnf_rows(T["clauses"], T["nvars"])),
+        "time": Table("tab_time", "Time to solve the F_k sequence from the lower bound to k*.",
+                      "tab:time",
+                      ["method", "total (s)", "median per graph (s)", "max per graph (s)",
+                       "median / pairwise"], _time_rows(T["per"])),
+        "ablation": Table("tab_ablation",
+                          "Confirmation stage of the ablation (limit 60 s, 3 repeats).",
+                          "tab:abl",
+                          ["configuration", "solved", "median t (s)", "median ratio",
+                           "ratio sum", "p (Holm)", "mean rank"], abl_rows),
+        "paradigms": Table("tab_paradigms",
+                           "SAT vs CP-SAT vs ILP vs local search on the same graphs.",
+                           "tab:par",
+                           ["paradigm", "graphs", "proven", "feasible", "skipped",
+                            "sum of medians (s)", "median ratio vs sat",
+                            "max ratio vs sat", "fastest"],
+                           _paradigm_rows(T["paradigms"])),
+        "hb": Table("tab_hb_gap", "Harwell-Boeing matrices: best proven k and remaining gap.",
+                    "tab:hb",
+                    ["graph", "n", "m", "k_lb", "k_ub", "gap", "status", "t (s)",
+                     "peak (MB)", "limit (s)"], _hb_rows(T["srows"])),
+    }
+
+
+def write_tables(tables, paths):
+    paths.tables.mkdir(parents=True, exist_ok=True)
+    for table in tables.values():
+        (paths.tables / f"{table.name}.tex").write_text(table.tex())
 
 
 # ---------------------------------------------------------------------------------------
 # report
 # ---------------------------------------------------------------------------------------
-def write_report(C, d, T):
-    bench, summary, sizes = d["bench"], d["summary"], d["sizes"]
-    cm = d["compare"]
-    kopt = T["kopt"]
+def write_report(C, tables, paths):
     L = []
     a = L.append
     a("# Tối thiểu hoá băng thông vòng bằng SAT: pairwise và order encoding")
@@ -615,7 +654,7 @@ def write_report(C, d, T):
       f"là `{C['sz_big_method']}` trên đồ thị n = {C['sz_big_n']} tại k = {C['sz_big_k']} với "
       f"{C['sz_big_vars']} biến và {C['sz_big_clauses']} mệnh đề.")
     a("")
-    a(md_table(*T["tab_cnf_size"]))
+    a(tables["cnf"].md())
     a("")
     a("![Hình 2](../results/figures/fig_cnf_size.png)")
     a("")
@@ -667,7 +706,7 @@ def write_report(C, d, T):
       f"1/{C['noise']} lần, tức phần lớn đồ thị nhỏ gần như hoà. Khác biệt rõ nằm ở các đồ thị "
       "trung bình và lớn, nơi số mệnh đề của pairwise tăng nhanh hơn.")
     a("")
-    a(md_table(*T["tab_time"]))
+    a(tables["time"].md())
     a("")
     a("Hình 3 cho thấy k* tăng theo n trong từng họ (chậm nhất ở hypercube và lưới 3D) và tăng "
       "theo bậc lớn nhất, phù hợp với cận dưới bậc/2: bậc càng lớn thì băng thông vòng tối thiểu "
@@ -686,7 +725,7 @@ def write_report(C, d, T):
       f"chưa vượt ngưỡng ý nghĩa {C['alpha']}: thứ hạng nhất quán nhưng chênh lệch chưa đủ lớn để "
       "kết luận thống kê.")
     a("")
-    a(md_table(*T["tab_ablation"]))
+    a(tables["ablation"].md())
     a("")
     a("### 5.3. Bốn paradigm trên cùng đồ thị")
     a("")
@@ -709,7 +748,7 @@ def write_report(C, d, T):
       f"{C['cp_ls_bad']}, không có chứng minh tối ưu nào; SAT nhanh nhất ở "
       f"{C['cp_sat_fast']} đồ thị nhưng luôn kèm chứng minh.")
     a("")
-    a(md_table(*T["tab_paradigms"]))
+    a(tables["paradigms"].md())
     a("")
     a("![Hình 4](../results/figures/fig_cactus.png)")
     a("")
@@ -724,7 +763,7 @@ def write_report(C, d, T):
       f"{C['sc_big_limit']} s. Trung vị thời gian là {C['sc_med_t']} s và đỉnh bộ nhớ là "
       f"{C['sc_peak']} MB, cho thấy với encoding O(n²) bộ nhớ là ràng buộc thực tế khi tăng n.")
     a("")
-    a(md_table(*T["tab_hb"]))
+    a(tables["hb"].md())
     a("")
     a("### 5.5. Kiểm chứng chéo")
     a("")
@@ -817,10 +856,9 @@ def write_report(C, d, T):
       "thuộc một claim đọc từ CSV hay không.")
     a("- `results/report_claims.csv`: danh sách claim, giá trị và file nguồn.")
 
-    os.makedirs(os.path.dirname(DOC), exist_ok=True)
+    paths.doc.parent.mkdir(parents=True, exist_ok=True)
     text = "\n".join(L).rstrip() + "\n"
-    with open(DOC, "w") as fh:
-        fh.write(text)
+    paths.doc.write_text(text)
     return text
 
 
@@ -832,11 +870,8 @@ def strip_body(text):
     lines = text.splitlines()
     start = next(i for i, ln in enumerate(lines) if ln.startswith("## 5."))
     end = next((i for i, ln in enumerate(lines) if ln.startswith("## 7.")), len(lines))
-    body = []
-    for ln in lines[start:end]:
-        if ln.startswith("#") or ln.lstrip().startswith("|"):
-            continue
-        body.append(ln)
+    body = [ln for ln in lines[start:end]
+            if not ln.startswith("#") and not ln.lstrip().startswith("|")]
     s = "\n".join(body)
     s = re.sub(r"`[^`]*`", " ", s)
     s = re.sub(r"\$[^$]*\$", " ", s)
@@ -845,17 +880,15 @@ def strip_body(text):
     return s
 
 
-def check(text, C):
-    body = strip_body(text)
+def check(text, C, audit_path):
+    """Write the token audit and return 1 if any number in sections 5-6 has no claim."""
+    counts = Counter(NUM.findall(strip_body(text)))
     allowed = C.tokens()
-    counts = {}
-    for tok in NUM.findall(body):
-        counts[tok] = counts.get(tok, 0) + 1
-    rows = [{"token": t, "occurrences": n, "allowed": t in allowed,
-             "status": "ok" if t in allowed else "no claim"}
-            for t, n in sorted(counts.items())]
+    rows = [{"token": tok, "occurrences": n, "allowed": tok in allowed,
+             "status": "ok" if tok in allowed else "no claim"}
+            for tok, n in sorted(counts.items())]
     df = pd.DataFrame(rows, columns=["token", "occurrences", "allowed", "status"])
-    df.to_csv(AUDIT, index=False)
+    df.to_csv(audit_path, index=False)
     missing = df[~df.allowed]
     print(f"report audit: {len(df)} distinct numbers, {len(missing)} without a CSV claim")
     for _, r in missing.iterrows():
@@ -864,49 +897,28 @@ def check(text, C):
 
 
 def main(argv=None):
-    global RESULTS, FIGDIR, TABDIR, AUDIT
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--results", default=RESULTS)
-    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--results", default="results", help="directory with the result CSVs")
+    ap.add_argument("--doc", default="docs/REPORT.md", help="report to write")
+    ap.add_argument("--check", action="store_true", help="audit sections 5-6")
     args = ap.parse_args(argv)
+    paths = Paths(Path(args.results), Path(args.doc))
 
-    RESULTS = args.results
-    FIGDIR = os.path.join(RESULTS, "figures")
-    TABDIR = os.path.join(RESULTS, "tables")
-    AUDIT = os.path.join(RESULTS, "report_audit.csv")
+    d = load(paths.results)
+    T = derive(d)
+    tables = build_tables(T)
 
-    d = load(RESULTS)
-    C, T = analyse(d)
-    smooth = list(T["srows"])          # scale rows already one per instance
-    T["tab_cnf_size"] = rows_cnf_size(d["sizes"])
-    T["tab_time"] = rows_time(T["per"])
-    T["tab_ablation"] = rows_ablation(T["conf"], T["base_row"])
-    T["tab_paradigms"] = rows_paradigms(d["compare"], T["med"], T["ratio"], T["ratio_fast"])
-    T["tab_hb"] = rows_hb(smooth)
+    draw_figures(d, T, paths)
+    write_tables(tables, paths)
+    C = claims(d, T)
+    C.frame().to_csv(paths.claims, index=False)
+    text = write_report(C, tables, paths)
 
-    fig_cnf_size(d["sizes"])
-    fig_circle(d["bench"], T["kopt"])
-    fig_kstar(d["summary"], d["bench"])
-    fig_cactus(T["med"])
-    fig_heatmap(T["med"], T["ratio_fast"])
-
-    write_tex("tab_cnf_size.tex", "CNF size at the optimal k, by encoding.", "tab:cnf", *T["tab_cnf_size"])
-    write_tex("tab_time.tex", "Time to solve the F_k sequence from the lower bound to k*.", "tab:time",
-              *T["tab_time"])
-    write_tex("tab_ablation.tex", "Confirmation stage of the ablation (limit 60 s, 3 repeats).",
-              "tab:abl", *T["tab_ablation"])
-    write_tex("tab_paradigms.tex", "SAT vs CP-SAT vs ILP vs local search on the same graphs.",
-              "tab:par", *T["tab_paradigms"])
-    write_tex("tab_hb_gap.tex", "Harwell-Boeing matrices: best proven k and remaining gap.",
-              "tab:hb", *T["tab_hb"])
-
-    C.table().to_csv(os.path.join(RESULTS, "report_claims.csv"), index=False)
-    text = write_report(C, d, T)
-    print(f"figures: {len(os.listdir(FIGDIR))} files in {FIGDIR}")
-    print(f"tables:  {len(os.listdir(TABDIR))} files in {TABDIR}")
-    print(f"claims:  {len(C.order)} numbers with a CSV source")
-    return check(text, C) if args.check else 0
+    print(f"figures: {len(list(paths.figures.glob('*.png')))} PNG (+ PDF) in {paths.figures}")
+    print(f"tables:  {len(tables)} files in {paths.tables}")
+    print(f"claims:  {len(C)} numbers with a CSV source")
+    return check(text, C, paths.audit) if args.check else 0
 
 
 if __name__ == "__main__":
