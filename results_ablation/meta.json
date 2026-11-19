@@ -1,0 +1,1 @@
+{"time": "2026-11-12 14:35:07", "argv": ["--set", "synthetic", "--limit", "60", "--out", "results_ablation", "--methods", "pairwise", "pairwise_window", "pairwise_window_sym", "pairwise_window_seq", "order"], "python": "3.11.9", "platform": "Windows-10-10.0.26300-SP0", "cpus": 16, "python-sat": "1.9.dev19", "limit": 60.0, "set": "synthetic"}

@@ -41,8 +41,12 @@ def edge_pair_clauses(graph, dists):
     return out
 
 
-def encode_pairwise(graph, k, amo="pairwise", symmetry="none"):
+def encode_pairwise(graph, k, amo="pairwise", edges="pairs", symmetry="none", sym=False):
     """CNF of F_k over x[v,i] <=> f(v) = i.
+
+    edges='pairs' lists one clause per forbidden label pair (Section 5.1), edges='window'
+    uses the threshold window of Section 5.2 (one clause per label of u, stating that v
+    must take a label within cyclic distance k of it).
 
     symmetry="fix1" adds the unit clause x[v0,1] for the vertex v0 of maximum degree.
     This is without loss of generality: a constant rotation of the labels,
@@ -58,7 +62,12 @@ def encode_pairwise(graph, k, amo="pairwise", symmetry="none"):
     clause then r∘f satisfies it, and vice versa: one of the two mirror images works.
     The clause is only added when v0 has a neighbour — otherwise nothing can break the
     reflection and the extra constraint would cut feasible labelings.
+
+    sym=True is the older boolean switch and pins vertex 0 to label 1 (x[0,1]) instead of
+    the maximum-degree vertex; it is kept so existing experiments stay reproducible.
     """
+    if edges not in ("pairs", "window"):
+        raise ValueError(f"edges must be 'pairs' or 'window', got {edges!r}")
     check_symmetry(symmetry)
     n = graph.n
     x = _x(n)
@@ -77,8 +86,20 @@ def encode_pairwise(graph, k, amo="pairwise", symmetry="none"):
         clauses.append(lits[:])
         cls, top = _amo(lits, amo, top)
         clauses += cls
-    # edge {u,v}: forbid every label pair at cyclic distance > k
-    clauses += edge_pair_clauses(graph, range(k + 1, n // 2 + 1))
+
+    # edge {u,v}: d_n(f(u), f(v)) <= k.  When k >= n // 2 every pair of labels is
+    # within distance k, so there is nothing to add.
+    if k < n // 2:
+        if edges == "pairs":
+            # forbid every label pair at cyclic distance > k
+            clauses += edge_pair_clauses(graph, range(k + 1, n // 2 + 1))
+        else:
+            # labels within distance k of a (a excluded), 1-based, cyclic; 2k <= n-1 of them
+            window = {a: [(a - 1 + d) % n + 1 for d in range(-k, k + 1) if d != 0]
+                      for a in range(1, n + 1)}
+            for u, v in graph.edges:
+                for a in range(1, n + 1):
+                    clauses.append([-x(u, a)] + [x(v, b) for b in window[a]])
 
     if symmetry != "none" and n > 0:
         v0 = symmetry_vertex(graph)
@@ -87,6 +108,9 @@ def encode_pairwise(graph, k, amo="pairwise", symmetry="none"):
             lits = [x(u, i) for u in neighbours(graph, v0) for i in range(2, min(k + 1, n) + 1)]
             if lits:  # no neighbours, or k = 0 where no label above 1 is within reach
                 clauses.append(lits)
+
+    if sym and n > 0:
+        clauses.append([x(0, 1)])
 
     def decode(model):
         true = {l for l in model if l > 0}
@@ -99,4 +123,5 @@ def encode_pairwise(graph, k, amo="pairwise", symmetry="none"):
         return lab
 
     return Encoding("pairwise", n, k, clauses, top, decode,
-                    {"main_vars": n * n, "amo": amo, "symmetry": symmetry})
+                    {"main_vars": n * n, "amo": amo, "edges": edges,
+                     "symmetry": symmetry, "sym": sym})
