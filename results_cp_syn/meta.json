@@ -1,0 +1,1 @@
+{"time": "2026-11-16 15:48:47", "argv": ["--set", "synthetic", "--methods", "cpsat", "gurobi_bigm", "gurobi_window", "--limit", "60", "--out", "results_cp_syn", "--grb-license", "gurobi.lic"], "python": "3.11.9", "platform": "Windows-10-10.0.26300-SP0", "cpus": 16, "limit": 60.0, "workers": 1}

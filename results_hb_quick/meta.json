@@ -1,0 +1,1 @@
+{"time": "2026-11-11 17:21:33", "argv": ["--set", "hb", "--max-n", "20", "--limit", "30", "--out", "results_hb_quick"], "python": "3.11.9", "platform": "Windows-10-10.0.26300-SP0", "cpus": 16, "python-sat": "1.9.dev19", "limit": 30.0, "set": "hb"}
