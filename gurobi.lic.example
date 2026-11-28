@@ -1,0 +1,9 @@
+# Gurobi WLS license file — MẪU, không chứa credential thật.
+#
+# Sao chép thành gurobi.lic (đã nằm trong .gitignore) rồi điền giá trị của bạn.
+# Credential lấy từ https://license.gurobi.com/manager/doc/overview
+# Chỉ cần cho tests/test_cp_models.py và các mô hình Gurobi (tuỳ chọn);
+# phần còn lại của repo chạy được mà không cần file này.
+WLSACCESSID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+WLSSECRET=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+LICENSEID=000000
