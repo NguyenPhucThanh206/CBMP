@@ -1,0 +1,10 @@
+graph,family,n,m,max_deg,method,solver,k,status,n_vars,n_clauses,t_encode,t_solve,t_total,cb,valid,labeling
+jgl009,harwell_boeing,9,32,8,pairwise_window,cadical195,4,SAT,81,666,0.000133,0.001142,0.001275,4,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9
+jgl009,harwell_boeing,9,32,8,pairwise_window_sym,cadical195,4,SAT,81,667,0.000136,0.000891,0.001027,4,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9
+jgl009,harwell_boeing,9,32,8,order,cadical195,4,SAT,296,527,0.000346,0.001025,0.001371,4,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9
+rgg010,harwell_boeing,10,45,9,pairwise_window,cadical195,5,SAT,100,920,0.000153,0.000989,0.001142,5,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9 9:10
+rgg010,harwell_boeing,10,45,9,pairwise_window_sym,cadical195,5,SAT,100,921,0.000186,0.001136,0.001322,5,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9 9:10
+rgg010,harwell_boeing,10,45,9,order,cadical195,5,SAT,402,722,0.000435,0.001144,0.001579,5,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9 9:10
+jgl011,harwell_boeing,11,49,10,pairwise_window,cadical195,5,SAT,121,1232,0.000429,0.002154,0.002583,5,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9 9:10 10:11
+jgl011,harwell_boeing,11,49,10,pairwise_window_sym,cadical195,5,SAT,121,1233,0.000235,0.001402,0.001637,5,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9 9:10 10:11
+jgl011,harwell_boeing,11,49,10,order,cadical195,5,SAT,530,959,0.000548,0.001322,0.00187,5,True,0:1 1:2 2:3 3:4 4:5 5:6 6:7 7:8 8:9 9:10 10:11
