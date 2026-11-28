@@ -1,3 +1,16 @@
 venv/
 __pycache__/
 .pytest_cache/
+.venv/
+*.pyc
+
+# LaTeX build artifacts (docs/report.tex)
+*.aux
+*.out
+*.spl
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+docs/report.log
+
+docs/report.pdf

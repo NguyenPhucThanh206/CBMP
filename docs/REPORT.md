@@ -1,6 +1,6 @@
 # Tối thiểu hoá băng thông vòng bằng SAT: pairwise và order encoding
 
-Báo cáo đồ án môn *Các vấn đề hiện đại trong Khoa học Máy tính*. Toàn bộ hình, bảng và số liệu được sinh bởi `src/report.py` từ các file CSV trong `results/`; báo cáo không chứa giá trị đo nào nhập tay. Ngày sinh tài liệu: 2026-11-19.
+Báo cáo đồ án môn *Các vấn đề hiện đại trong Khoa học Máy tính*. Toàn bộ hình, bảng và số liệu được sinh bởi `src/report.py` từ các file CSV trong `results/`; báo cáo không chứa giá trị đo nào nhập tay. Ngày sinh tài liệu: 2026-11-27.
 
 ## Tóm tắt
 

@@ -1,0 +1,500 @@
+{
+  "deck": "presentation/CBMP_Thuyet_trinh.pptx",
+  "generator": "presentation/make_evidence.py",
+  "generated_at": "2026-11-28T13:24:52Z",
+  "sources": {
+    "results": "results/results.csv",
+    "sizes": "results/sizes.csv",
+    "stats": "results/ablation/stats.csv",
+    "incremental": "results/incremental_summary.csv",
+    "ablation": "results_ablation/results.csv",
+    "cp_syn": "results_cp_syn/results.csv",
+    "hb": "results_hb/results.csv",
+    "cp_hb": "results_cp_hb/results.csv"
+  },
+  "checks": {
+    "claims": 40,
+    "verified": 30,
+    "mismatched": 0,
+    "unchecked": 10
+  },
+  "limits": [
+    "Chi doc CSV da luu; khong chay lai benchmark.",
+    "Dot A (Linux, Python 3.13) va dot B/C (Windows, Python 3.11) do khac may va khac ngay: khong gop thanh mot bang xep hang tuyet doi.",
+    "Cac so 'toi uu' la so do thi co status OPTIMAL/SAT, khong phai so lan chay.",
+    "Cau hinh SAT vs CP-SAT/Gurobi khac nhau ve pha doi xung (SAT order-window khong pha; CP-SAT/Gurobi co dinh dinh 0).",
+    "Kissat chua co so do trong du lieu.",
+    "Slide 16 chon 4 instance minh hoa nhung khong neu ten: khong kiem chung duoc lua chon nay tu CSV."
+  ],
+  "claims": [
+    {
+      "slide": 3,
+      "claim": "d8(1,7) = 2",
+      "value": 2,
+      "slide_says": 2,
+      "match": true,
+      "source": "dinh nghia d_n (src/cyclic.py)",
+      "derivation": "min(|1-7|, 8-|1-7|)"
+    },
+    {
+      "slide": 11,
+      "claim": "CaDiCaL: 157 lan giai F_k",
+      "value": 157,
+      "slide_says": 157,
+      "match": true,
+      "source": "results/results.csv",
+      "derivation": "dem dong co solver == cadical195"
+    },
+    {
+      "slide": 11,
+      "claim": "Glucose: 157 lan giai F_k",
+      "value": 157,
+      "slide_says": 157,
+      "match": true,
+      "source": "results/results.csv",
+      "derivation": "dem dong co solver == glucose4"
+    },
+    {
+      "slide": 11,
+      "claim": "Kissat: chua co dong benchmark",
+      "value": 0,
+      "slide_says": 0,
+      "match": true,
+      "source": "results/results.csv",
+      "derivation": "dem dong co 'kissat' trong cot solver"
+    },
+    {
+      "slide": 14,
+      "claim": "13 ma tran Harwell-Boeing",
+      "value": 13,
+      "slide_says": 13,
+      "match": true,
+      "source": "results_hb/results.csv",
+      "derivation": "so graph duy nhat cua dot C"
+    },
+    {
+      "slide": 14,
+      "claim": "metadata dot do: results/meta.json",
+      "value": {
+        "time": "2026-11-07 14:29:06",
+        "python": "3.13.18",
+        "platform": "Linux-6.18.44-fc-v310-x86_64-with-glibc2.39",
+        "cpus": 2,
+        "limit": 60.0,
+        "set": null
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results/meta.json",
+      "derivation": "dong JSON cuoi cung trong meta.json (argv ghi lai lenh chay)"
+    },
+    {
+      "slide": 14,
+      "claim": "metadata dot do: results_ablation/meta.json",
+      "value": {
+        "time": "2026-11-12 14:35:07",
+        "python": "3.11.9",
+        "platform": "Windows-10-10.0.26300-SP0",
+        "cpus": 16,
+        "limit": 60.0,
+        "set": "synthetic"
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results_ablation/meta.json",
+      "derivation": "dong JSON cuoi cung trong meta.json (argv ghi lai lenh chay)"
+    },
+    {
+      "slide": 14,
+      "claim": "metadata dot do: results_cp_hb/meta.json",
+      "value": {
+        "time": "2026-11-16 16:08:44",
+        "python": "3.11.9",
+        "platform": "Windows-10-10.0.26300-SP0",
+        "cpus": 16,
+        "limit": 600.0,
+        "set": null
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results_cp_hb/meta.json",
+      "derivation": "dong JSON cuoi cung trong meta.json (argv ghi lai lenh chay)"
+    },
+    {
+      "slide": 14,
+      "claim": "metadata dot do: results_cp_syn/meta.json",
+      "value": {
+        "time": "2026-11-16 15:48:47",
+        "python": "3.11.9",
+        "platform": "Windows-10-10.0.26300-SP0",
+        "cpus": 16,
+        "limit": 60.0,
+        "set": null
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results_cp_syn/meta.json",
+      "derivation": "dong JSON cuoi cung trong meta.json (argv ghi lai lenh chay)"
+    },
+    {
+      "slide": 14,
+      "claim": "metadata dot do: results_hb/meta.json",
+      "value": {
+        "time": "2026-11-12 14:35:14",
+        "python": "3.11.9",
+        "platform": "Windows-10-10.0.26300-SP0",
+        "cpus": 16,
+        "limit": 600.0,
+        "set": "hb"
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results_hb/meta.json",
+      "derivation": "dong JSON cuoi cung trong meta.json (argv ghi lai lenh chay)"
+    },
+    {
+      "slide": 15,
+      "claim": "24 do thi trong sizes.csv",
+      "value": 24,
+      "slide_says": 24,
+      "match": true,
+      "source": "results/sizes.csv",
+      "derivation": "so graph duy nhat"
+    },
+    {
+      "slide": 15,
+      "claim": "Order dung nhieu bien hon pairwise (24/24)",
+      "value": "24/24",
+      "slide_says": "24/24",
+      "match": true,
+      "source": "results/sizes.csv",
+      "derivation": "so graph co n_vars(order) > n_vars(pairwise), cung k*"
+    },
+    {
+      "slide": 15,
+      "claim": "ti le bien order/pairwise (trung vi)",
+      "value": 5.438,
+      "slide_says": null,
+      "match": null,
+      "source": "results/sizes.csv",
+      "derivation": "median(n_vars order / n_vars pairwise) tren 24 do thi"
+    },
+    {
+      "slide": 16,
+      "claim": "Order-window giam so menh de CNF (24/24)",
+      "value": "24/24",
+      "slide_says": "24/24",
+      "match": true,
+      "source": "results/sizes.csv",
+      "derivation": "so graph co n_clauses(order_pairs) < n_clauses(pairwise)"
+    },
+    {
+      "slide": 17,
+      "claim": "pairwise timeout tai luoi 6x6, luoi 3D va Q5",
+      "value": [
+        "hypercube_5",
+        "mesh2d_6x6",
+        "mesh3d_3x3x3"
+      ],
+      "slide_says": [
+        "hypercube_5",
+        "mesh2d_6x6",
+        "mesh3d_3x3x3"
+      ],
+      "match": true,
+      "source": "results/results.csv",
+      "derivation": "graph co status TIMEOUT, method pairwise, solver cadical195"
+    },
+    {
+      "slide": 17,
+      "claim": "t_total da tieu ton cua pairwise tinh ca timeout",
+      "value": {
+        "hypercube_5": 64.866,
+        "mesh2d_6x6": 73.013,
+        "mesh3d_3x3x3": 116.394
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results/results.csv",
+      "derivation": "cot la thoi gian da tieu ton, khong phai thoi gian hoan tat toi uu"
+    },
+    {
+      "slide": 17,
+      "claim": "tong t_total CaDiCaL pairwise (giay)",
+      "value": 266.108,
+      "slide_says": null,
+      "match": null,
+      "source": "results/results.csv",
+      "derivation": "sum(t_total) tren cac F_k cua pairwise/cadical195"
+    },
+    {
+      "slide": 19,
+      "claim": "CaDiCaL: order-pairs 24/24",
+      "value": "24/24",
+      "slide_says": "24/24",
+      "match": true,
+      "source": "results/results.csv",
+      "derivation": "so graph co SAT + valid=True"
+    },
+    {
+      "slide": 19,
+      "claim": "CaDiCaL: order-window 24/24",
+      "value": "24/24",
+      "slide_says": "24/24",
+      "match": true,
+      "source": "results/results.csv",
+      "derivation": "so graph co SAT + valid=True"
+    },
+    {
+      "slide": 19,
+      "claim": "CaDiCaL: pairwise 21/24",
+      "value": "21/24",
+      "slide_says": "21/24",
+      "match": true,
+      "source": "results/results.csv",
+      "derivation": "so graph co SAT + valid=True"
+    },
+    {
+      "slide": 19,
+      "claim": "so instance hoan tat theo tung cau hinh",
+      "value": {
+        "cadical195/pairwise": "21/24",
+        "cadical195/order": "24/24",
+        "cadical195/order_pairs": "24/24",
+        "glucose4/pairwise": "21/24",
+        "glucose4/order": "24/24",
+        "glucose4/order_pairs": "24/24"
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results/results.csv",
+      "derivation": "status == SAT va valid == True, tren 24 do thi"
+    },
+    {
+      "slide": 20,
+      "claim": "PW window + fix0 con 1 timeout tren 24 do thi",
+      "value": 1,
+      "slide_says": 1,
+      "match": true,
+      "source": "results_ablation/results.csv",
+      "derivation": "status TIMEOUT cua method pairwise_window_sym"
+    },
+    {
+      "slide": 20,
+      "claim": "ablation tren Windows (results_ablation)",
+      "value": {
+        "order": {
+          "SAT": 24,
+          "UNSAT": 10
+        },
+        "pairwise": {
+          "SAT": 21,
+          "TIMEOUT": 3,
+          "UNSAT": 5
+        },
+        "pairwise_window": {
+          "SAT": 21,
+          "TIMEOUT": 3,
+          "UNSAT": 6
+        },
+        "pairwise_window_seq": {
+          "SAT": 21,
+          "TIMEOUT": 3,
+          "UNSAT": 7
+        },
+        "pairwise_window_sym": {
+          "SAT": 23,
+          "TIMEOUT": 1,
+          "UNSAT": 9
+        }
+      },
+      "slide_says": null,
+      "match": null,
+      "source": "results_ablation/results.csv",
+      "derivation": "dem status theo tung method; PW window + fix0 = pairwise_window_sym"
+    },
+    {
+      "slide": 20,
+      "claim": "p Holm = 0.0938",
+      "value": 0.0938,
+      "slide_says": 0.0938,
+      "match": true,
+      "source": "results/ablation/stats.csv",
+      "derivation": "cot p_holm cua cac cau hinh stage=confirmation"
+    },
+    {
+      "slide": 20,
+      "claim": "so cau hinh confirmation va so lan test",
+      "value": {
+        "configs": 4,
+        "p_holm": [
+          0.09375
+        ],
+        "p_wilcoxon": [
+          0.03125
+        ],
+        "n_test": [
+          6
+        ]
+      },
+      "slide_says": "hang tot nhat chua dat y nghia thong ke",
+      "match": true,
+      "source": "results/ablation/stats.csv",
+      "derivation": "Wilcoxon + hieu chinh Holm tren stage=confirmation"
+    },
+    {
+      "slide": 21,
+      "claim": "incremental order_pairs/fix1: median_t = 1.2642",
+      "value": 1.2642,
+      "slide_says": 1.2642,
+      "match": true,
+      "source": "results/incremental_summary.csv",
+      "derivation": "graph=hypercube_5, order_pairs, fix1, incremental"
+    },
+    {
+      "slide": 21,
+      "claim": "order-window dung lai van nhanh hon incremental o Q5",
+      "value": {
+        "order_pairs_fix1_iterative": 3.5553,
+        "order_window_fix1_iterative": 0.7239
+      },
+      "slide_says": null,
+      "match": true,
+      "source": "results/incremental_summary.csv",
+      "derivation": "median_t tren 3 lan chay, cung dot incremental"
+    },
+    {
+      "slide": 21,
+      "claim": "speedup = 2.81",
+      "value": 2.81,
+      "slide_says": 2.81,
+      "match": true,
+      "source": "results/incremental_summary.csv",
+      "derivation": "cot speedup so voi cung cau hinh iterative"
+    },
+    {
+      "slide": 22,
+      "claim": "Gurobi Big-M: 5 instance chi FEASIBLE",
+      "value": 5,
+      "slide_says": 5,
+      "match": true,
+      "source": "results_cp_syn/results.csv",
+      "derivation": "status FEASIBLE != chung minh toi uu"
+    },
+    {
+      "slide": 22,
+      "claim": "Gurobi Window timeout tren Q5 va luoi 6x6",
+      "value": [
+        "hypercube_5",
+        "mesh2d_6x6"
+      ],
+      "slide_says": [
+        "hypercube_5",
+        "mesh2d_6x6"
+      ],
+      "match": true,
+      "source": "results_cp_syn/results.csv",
+      "derivation": "status TIMEOUT cua gurobi_window"
+    },
+    {
+      "slide": 23,
+      "claim": "CP-SAT: 24/24 toi uu",
+      "value": 24,
+      "slide_says": 24,
+      "match": true,
+      "source": "results_cp_syn/results.csv",
+      "derivation": "status OPTIMAL cua method cpsat"
+    },
+    {
+      "slide": 23,
+      "claim": "Gurobi Big-M: 19/24 toi uu",
+      "value": 19,
+      "slide_says": 19,
+      "match": true,
+      "source": "results_cp_syn/results.csv",
+      "derivation": "status OPTIMAL cua gurobi_bigm"
+    },
+    {
+      "slide": 23,
+      "claim": "Gurobi Window: 22/24 toi uu",
+      "value": 22,
+      "slide_says": 22,
+      "match": true,
+      "source": "results_cp_syn/results.csv",
+      "derivation": "status OPTIMAL cua gurobi_window"
+    },
+    {
+      "slide": 23,
+      "claim": "SAT (order) 24/24 tren bo tu sinh",
+      "value": 24,
+      "slide_says": 24,
+      "match": true,
+      "source": "results_ablation/results.csv",
+      "derivation": "status SAT cua method order"
+    },
+    {
+      "slide": 24,
+      "claim": "CP-SAT: 10/13 toi uu",
+      "value": 10,
+      "slide_says": 10,
+      "match": true,
+      "source": "results_cp_hb/results.csv",
+      "derivation": "status OPTIMAL cua cpsat"
+    },
+    {
+      "slide": 24,
+      "claim": "Gurobi Big-M: 7 dong ERROR do thieu gurobipy",
+      "value": 7,
+      "slide_says": 7,
+      "match": true,
+      "source": "results_cp_hb/results.csv",
+      "derivation": "status ERROR; khong dung lam so do hieu nang"
+    },
+    {
+      "slide": 24,
+      "claim": "Gurobi Window: 8/13 toi uu",
+      "value": 8,
+      "slide_says": 8,
+      "match": true,
+      "source": "results_cp_hb/results.csv",
+      "derivation": "status OPTIMAL cua gurobi_window"
+    },
+    {
+      "slide": 24,
+      "claim": "SAT order: 12/13 toi uu",
+      "value": 12,
+      "slide_says": 12,
+      "match": true,
+      "source": "results_hb/results.csv",
+      "derivation": "do thi co mot dong SAT o method order"
+    },
+    {
+      "slide": 24,
+      "claim": "impcol_b: CP-SAT co 14 <= k* <= 18",
+      "value": {
+        "lower": 14,
+        "upper": 18
+      },
+      "slide_says": {
+        "lower": 14,
+        "upper": 18
+      },
+      "match": true,
+      "source": "results_cp_hb/results.csv",
+      "derivation": "bound = can duoi (UNSAT), k = nghiem kha thi (FEASIBLE)"
+    },
+    {
+      "slide": 24,
+      "claim": "impcol_b: SAT chua quyet dinh k=16",
+      "value": [
+        16
+      ],
+      "slide_says": [
+        16
+      ],
+      "match": true,
+      "source": "results_hb/results.csv",
+      "derivation": "dong TIMEOUT cua order tren impcol_b"
+    }
+  ]
+}

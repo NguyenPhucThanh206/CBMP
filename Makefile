@@ -9,7 +9,7 @@ COMPARE_GRAPHS ?= all
 SCALE_LIMIT ?= 60
 
 .PHONY: test ablation ablation-design ablation-screen ablation-select ablation-confirm \
-	compare compare-doc scale scale-doc report
+	compare compare-doc scale scale-doc report pdf
 
 # Full ablation from an empty results directory: design -> screening -> selection ->
 # confirmation -> statistics, figures and docs/ABLATION.md. Every stage resumes from the
@@ -54,6 +54,17 @@ scale-doc:
 report:
 	$(PY) src/summarize.py --results results
 	$(PY) src/report.py --check
+
+# The typeset report (docs/report.tex, Elsevier preprint). Refreshes only results/tables/,
+# results/report_claims.csv and docs/report_numbers.tex from the CSVs, then compiles twice for
+# cross-references. It deliberately does not run `report`: that target rewrites docs/REPORT.md
+# and results/figures/, which are often being edited by hand. Run `make report` when the
+# figures or the markdown report need regenerating. Needs xelatex (texlive-xetex) with
+# elsarticle, and the DejaVu fonts.
+pdf:
+	$(PY) src/report.py --tables-only
+	cd docs && xelatex -interaction=nonstopmode -halt-on-error report.tex \
+		&& xelatex -interaction=nonstopmode -halt-on-error report.tex
 
 test:
 	$(PY) -m pytest -q

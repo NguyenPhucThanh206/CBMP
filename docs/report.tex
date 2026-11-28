@@ -1,0 +1,419 @@
+% docs/report.tex -- báo cáo đồ án theo mẫu Elsevier (elsarticle, bản preprint).
+%
+% Biên dịch: xelatex docs/report.tex   (hai lần, để \ref ổn định), hoặc: make pdf
+% Cần font DejaVu (có sẵn trên Ubuntu/Fedora); nếu thiếu, đổi ba dòng \set*m font bên dưới.
+%
+% Quy ước số liệu: mọi giá trị đo đạc được viết bằng \cbclaim{key}, không gõ tay. Các macro
+% này nằm trong docs/report_numbers.tex, sinh bởi src/report.py từ results/*.csv; key trùng
+% với kết quả trong results/report_claims.csv. Thiếu key thì biên dịch báo lỗi, không âm thầm
+% hiện số cũ. Bảng lấy từ results/tables/, hình từ results/figures/ (cũng do src/report.py sinh).
+\documentclass[preprint,12pt,a4paper]{elsarticle}
+
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{adjustbox}   % the generated tables shrink themselves when wider than the text block
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../results/figures/}}
+\input{report_numbers}
+
+% hai mẫu số lặp lại nhiều lần trong thân bài
+\newcommand{\cbshare}[2]{\cbclaim{#1}/\cbclaim{#2}}  % ví dụ 24/24
+\newcommand{\cbnoise}{\cbclaim{noise}$\times$}       % ngưỡng nhiễu
+
+\journal{Các vấn đề hiện đại trong Khoa học Máy tính}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Tối thiểu hoá băng thông vòng bằng SAT: pairwise và order encoding}
+
+\author[a]{Nguyễn Phúc Thành}
+\author[a]{Đặng Công Anh}
+\address[a]{Đồ án môn Các vấn đề hiện đại trong Khoa học Máy tính\\
+Giảng viên hướng dẫn: Tô Văn Khánh}
+
+\begin{abstract}
+Bài toán tối thiểu hoá băng thông vòng (cyclic bandwidth minimization, CBMP) hỏi cách dán
+nhãn $1..n$ cho các đỉnh của một đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các
+cạnh là nhỏ nhất. Chúng tôi mã hoá bài toán quyết định $F_k$ thành SAT theo hai cách: pairwise
+(biến $x_{v,i}$ cho từng cặp đỉnh--nhãn) và order (biến ngưỡng $y_{v,i}$ kèm ràng buộc lực
+lượng), rồi giải bằng CaDiCaL qua PySAT, tăng $k$ dần từ một cận dưới. Trên \cbclaim{n_graphs}
+đồ thị tự sinh thuộc \cbclaim{n_families} họ, order encoding chứng minh tối ưu
+\cbshare{n_proven_order}{n_graphs} đồ thị với tổng thời gian \cbclaim{t_tot_order}~s,
+so với \cbclaim{t_tot_pairwise}~s của pairwise, vốn chỉ hoàn tất \cbclaim{n_proven_pairwise}
+đồ thị; CNF của order chỉ bằng \cbclaim{sz_clause_med} lần số mệnh đề của pairwise nhưng dùng
+\cbclaim{sz_var_med} lần số biến. So sánh bốn mô hình trên cùng bộ đồ thị, CP-SAT chậm hơn SAT
+\cbclaim{cp_cpsat_rmed} lần (trung vị) dù chứng minh được \cbshare{cp_cpsat_proven}{cp_n} đồ thị; ILP chỉ chạy tới $n \le \cbclaim{mip_maxn}$; tìm kiếm cục bộ NILS nhanh
+nhất ở \cbshare{cp_local_search_fast}{cp_n} đồ thị nhưng chỉ đạt $k^*$ ở
+\cbshare{cp_ls_ok}{cp_n} đồ thị và không đưa ra chứng minh tối ưu nào. Trên bộ
+Harwell--Boeing, order encoding chứng minh tối ưu \cbshare{sc_opt}{sc_n} ma trận;
+ma trận lớn nhất ($n = \cbclaim{sc_big_n}$) giải xong trong \cbclaim{sc_big_t}~s với giới hạn
+\cbclaim{sc_big_limit}~s.
+\end{abstract}
+
+\begin{keyword}
+cyclic bandwidth \sep SAT encoding \sep order encoding \sep CP-SAT \sep Harwell--Boeing
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Giới thiệu}
+
+Cho đồ thị vô hướng $G = (V, E)$ với $n = |V|$. Với song ánh $f\colon V \to \{1..n\}$, đặt
+$d_n(a,b) = \min(|a-b|,\, n - |a-b|)$ và $CB(f) = \max_{\{u,v\} \in E} d_n(f(u), f(v))$. Cần tìm
+$f$ cực tiểu hoá $CB(f)$. Bài toán quyết định $F_k$ hỏi có tồn tại $f$ với $CB(f) \le k$ hay
+không. Vì $F_k$ đơn điệu theo $k$ (nghiệm của $F_k$ là nghiệm của $F_{k+1}$) và luôn SAT khi
+$k \ge \lfloor n/2 \rfloor$, cực tiểu hoá được thực hiện bằng cách tăng $k$ từ một cận dưới tới
+lần SAT đầu tiên; UNSAT tại $k-1$ cùng SAT tại $k$ là chứng nhận $k$ tối ưu.
+
+CBMP là phiên bản ``vòng'' của bài toán băng thông và xuất hiện trong bố cục mạch, xếp lịch và
+thiết kế mạng; bài toán thuộc lớp NP-khó và các phương pháp thực tế chia thành ba nhóm: heuristic
+bố cục, tìm kiếm cục bộ và mô hình hoá thành bài toán tổ hợp giải chính xác \cite{diaz2002}.
+Đóng góp của đồ án là (i) hai encoding SAT cho $F_k$ cùng các biến thể về ràng buộc cạnh và phá
+đối xứng, (ii) đánh giá định lượng giữa chúng trên cùng một giao thức đo, (iii) so sánh với
+CP-SAT, ILP và tìm kiếm cục bộ, và (iv) chạy trên bộ Harwell--Boeing để chỉ ra giới hạn thực tế
+của encoding $O(n^2)$.
+
+\section{Công trình liên quan}
+
+Encoder order (threshold encoding) là cách chuẩn để đưa bài toán gán giá trị nguyên vào SAT: biến
+$y_{v,i}$ phát biểu ``$f(v) \le i$'', tính đơn điệu cho phép suy ra mọi so sánh bằng mệnh đề hai
+literal, và ràng buộc hoán vị trở thành ràng buộc lực lượng trên từng ngưỡng
+\cite{crawford1994}. Các ràng buộc lực lượng ở đây được cài qua PySAT \cite{pysat}, tức bộ đếm
+tuần tự và totalizer cổ điển. Encoder pairwise (biến $x_{v,i}$ cho từng nhãn) là cách đối chứng
+trực tiếp: nhiều biến hơn nhưng mỗi ràng buộc cạnh chỉ cần một mệnh đề cho mỗi cặp nhãn bị cấm.
+
+Về công cụ, chúng tôi dùng PySAT với solver CaDiCaL \cite{cadical}; đối chứng là OR-Tools CP-SAT
+\cite{ortools}, PuLP + CBC cho ILP \cite{pulp} và một cài đặt NILS tự viết cho tìm kiếm cục bộ.
+Với CBMP nói riêng, tài liệu chủ yếu là các heuristic bố cục và so sánh metaheuristic; phần lớn
+không kèm chứng minh tối ưu, nên báo cáo tách rõ ``giá trị tốt nhất tìm được'' khỏi ``giá trị đã
+chứng minh tối ưu''. Bộ ma trận thưa dùng ở mục~\ref{sec:hb} là Harwell--Boeing \cite{duff1989}.
+
+\section{Mã hoá}
+
+\subsection{Pairwise}
+
+Biến $x_{v,i}$ với $v \in V$, $i \in 1..n$; $x_{v,i}$ đúng khi $f(v) = i$. Mỗi đỉnh nhận đúng
+một nhãn (ALO + AMO) và mỗi nhãn được dùng đúng một lần (AMO theo nhãn). Với cạnh $\{u,v\}$, mọi
+cặp nhãn $(a,b)$ với $d_n(a,b) > k$ bị cấm bằng mệnh đề $\neg x_{u,a} \vee \neg x_{v,b}$. Số biến
+là $n^2$; số mệnh đề cạnh là $O(m \cdot n \cdot (n-2k))$, nên CNF nhỏ đi nhanh khi $k$ gần $n/2$
+nhưng khi $k$ nhỏ thì đây là encoding nhiều mệnh đề nhất trong ba encoding được so sánh.
+
+\subsection{Order}
+
+Biến $y_{v,i}$ với $i = 1..n-1$, cùng hai hằng $y_{v,0} = \bot$ và $y_{v,n} = \top$; $y_{v,i}$
+đúng khi $f(v) \le i$. Đơn điệu: $\neg y_{v,i} \vee y_{v,i+1}$. Hoán vị: $\sum_v y_{v,i} = i$ cho
+mọi ngưỡng $i$, cài bằng \texttt{CardEnc.equals} của PySAT (tuỳ chọn bộ đếm tuần tự hoặc
+totalizer). Ràng buộc cạnh có hai chế độ: \texttt{window} chỉ sinh mệnh đề cho cửa sổ nhãn bị cấm
+quanh mỗi nhãn (mặc định), \texttt{pairs} liệt kê đầy đủ cặp nhãn bị cấm như pairwise. Chế độ
+\texttt{window} nhỏ hơn nhiều nhưng phụ thuộc vào việc ràng buộc đơn điệu lan truyền đủ mạnh, nên
+nó được kiểm chứng chéo với pairwise và với brute force trên các đồ thị nhỏ trong \texttt{tests/}.
+
+Hình~\ref{fig:circle} vẽ bốn labeling tối ưu trên vòng tròn nhãn: mỗi cạnh là một dây cung, màu
+theo $d_n(f(u), f(v))/k^*$, nên dây cung càng sáng càng gần ngưỡng $k^*$.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_circle.pdf}
+  \caption{Bốn labeling tối ưu trên vòng tròn nhãn; màu dây cung theo $d_n(f(u),f(v))/k^*$.}
+  \label{fig:circle}
+\end{figure}
+
+\subsection{Phá đối xứng và cách tìm \texorpdfstring{$k$}{k}}
+
+$CB(f)$ bất biến dưới phép quay và phản chiếu nhãn, nên có thể cố định đỉnh bậc lớn nhất vào nhãn
+$1$ (\texttt{fix1}), hoặc thêm ràng buộc rằng một láng giềng của nó nằm trong nửa đầu cửa sổ
+(\texttt{fix1+reflect}). Tính đúng của hai ràng buộc được kiểm tra vét cạn trên toàn bộ đồ thị
+$n \le 5$ sau khi chuẩn hoá theo nhóm quay/phản chiếu. Cực tiểu hoá dùng tìm kiếm tuyến tính: bắt
+đầu từ cận dưới (bậc, mật độ, quả cầu, đồ thị con) và tăng $k$ cho tới SAT đầu tiên. Biến thể
+incremental dùng lại một solver và thêm mệnh đề khi giảm $k$.
+
+\subsection{Kích thước CNF tại \texorpdfstring{$k^*$}{k*}}
+
+Bảng~\ref{tab:cnf} và Hình~\ref{fig:cnf} so kích thước CNF của ba encoding tại cùng giá trị
+$k^*$ (dựng trực tiếp từ đồ thị, không cần giải). Số mệnh đề của order chỉ bằng
+\cbclaim{sz_clause_med} lần pairwise (trung vị), cao nhất \cbclaim{sz_clause_max} lần, nhưng số
+biến nhiều hơn \cbclaim{sz_var_med} lần vì mỗi đỉnh cần $n-1$ biến ngưỡng cộng biến phụ cho ràng
+buộc lực lượng. Chế độ \texttt{pairs} của order nằm giữa hai cực: \cbclaim{sz_op_clause_med} lần
+mệnh đề của pairwise (trung vị), tối đa \cbclaim{sz_op_clause_max} lần. CNF lớn nhất trong bộ dữ
+liệu là \texttt{\cbclaim{sz_big_method}} trên đồ thị $n = \cbclaim{sz_big_n}$ tại
+$k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_clauses} mệnh đề.
+
+\input{../results/tables/tab_cnf_size}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_cnf_size.pdf}
+  \caption{Số mệnh đề tại $k^*$ theo $n$ cho ba encoding.}
+  \label{fig:cnf}
+\end{figure}
+
+\section{Thiết lập thực nghiệm}
+
+\begin{sloppypar}
+\begin{itemize}
+  \item \textbf{Máy:} \cbclaim{machine}, \cbclaim{cpus} CPU luận lý, một tiến trình một luồng cho
+        mỗi lần giải.
+  \item \textbf{Phiên bản:} Python \cbclaim{py_compare}, PySAT \cbclaim{pysat}, OR-Tools
+        \cbclaim{ortools}, PuLP \cbclaim{pulp} (solver CBC).
+  \item \textbf{Bộ đồ thị:} \cbclaim{n_graphs} đồ thị tự sinh thuộc \cbclaim{n_families} họ
+        (đường, vòng, đầy đủ, lưới 2D/3D, hypercube, cây $k$-ary, caterpillar, ngẫu nhiên) đăng ký
+        trong \texttt{src/instances.py} kèm sha256, và bộ ma trận thưa Harwell--Boeing trong
+        \texttt{matrix/}.
+  \item \textbf{So sánh bốn mô hình:} giới hạn \cbclaim{compare_limit}~s mỗi lần chạy,
+        \cbclaim{compare_reps} lần lặp, thời gian báo cáo là trung vị các lần lặp; tổng cộng
+        \cbclaim{cp_runs} lần chạy trên \cbclaim{cp_n} đồ thị. ILP bị giới hạn ở
+        $n \le \cbclaim{mip_maxn}$ và các đồ thị lớn hơn được ghi là SKIPPED, không phải TIMEOUT.
+  \item \textbf{Benchmark encoding:} giới hạn \cbclaim{bench_limit}~s cho mỗi lần giải $F_k$,
+        chạy trên máy \cbclaim{bench_cpus} CPU với Python \cbclaim{py_bench}; thời gian của một
+        phương pháp trên một đồ thị là tổng thời gian chuỗi $F_k$ từ cận dưới tới $k^*$.
+  \item \textbf{Ablation:} sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs}
+        đồ thị với giới hạn \cbclaim{ab_screen_limit}~s, sau đó confirmation
+        \cbclaim{ab_nconf} cấu hình với giới hạn \cbclaim{ab_confirm_limit}~s.
+  \item \textbf{Quy mô:} bộ Harwell--Boeing với giới hạn \cbclaim{scale_limits}~s mỗi đồ thị;
+        mỗi đồ thị có thể có nhiều dòng trong CSV và báo cáo giữ dòng tốt nhất.
+  \item \textbf{Thước đo:} thời gian tường (encode + solve); tỉ lệ thời gian so với SAT trên cùng
+        đồ thị; tỉ lệ so với phương pháp nhanh nhất cho heatmap; tỉ lệ so với baseline pairwise
+        cho các encoding. Một khác biệt chỉ được gọi là khác biệt khi tỉ lệ vượt ngưỡng nhiễu
+        \cbnoise; kiểm định Wilcoxon có hiệu chỉnh Holm ở mức ý nghĩa
+        $\alpha = \cbclaim{alpha}$.
+\end{itemize}
+\end{sloppypar}
+
+\begin{sloppypar}
+\noindent Mọi con số dưới đây đọc từ \texttt{results/results.csv}, \texttt{results/sizes.csv},
+\texttt{results/compare.csv}, \texttt{results/ablation/stats.csv},
+\texttt{results/scale/results.csv} và các tệp meta tương ứng; \texttt{python src/report.py
+--check} kiểm tra điều đó, và các bảng/hình ở đây được sinh từ cùng các tệp ấy.
+\end{sloppypar}
+
+\section{Kết quả}
+
+\subsection{Thời gian giải của ba encoding}
+
+Bảng~\ref{tab:time} tổng hợp thời gian giải trọn chuỗi $F_k$ trên \cbclaim{n_graphs} đồ thị.
+Order encoding hoàn tất \cbshare{n_proven_order}{n_graphs} đồ thị với tổng
+\cbclaim{t_tot_order}~s; order-pairs cũng hoàn tất \cbshare{n_proven_order_pairs}{n_graphs} đồ thị với \cbclaim{t_tot_order_pairs}~s, còn pairwise chỉ xong
+\cbshare{n_proven_pairwise}{n_graphs} nhưng đã tốn \cbclaim{t_tot_pairwise}~s (ba đồ thị
+lớn dừng ở giới hạn thời gian). Tỉ lệ thời gian theo từng đồ thị của order so với pairwise có
+trung vị \cbclaim{r_order_med} và lớn nhất \cbclaim{r_order_max}; order chậm hơn ngưỡng
+\cbnoise ở \cbclaim{r_order_slower} đồ thị và nhanh hơn $1/\cbclaim{noise}$ ở
+\cbclaim{r_order_faster} đồ thị. Với order-pairs, trung vị tỉ lệ là \cbclaim{r_order_pairs_med},
+lớn nhất \cbclaim{r_order_pairs_max}, và số đồ thị chậm hơn ngưỡng là \cbclaim{r_order_pairs_slower}.
+
+\input{../results/tables/tab_time}
+
+Khác biệt giữa order và pairwise không đồng đều: trung vị dưới $1$ cho thấy order thường nhanh
+hơn, nhưng chỉ \cbclaim{r_order_faster} đồ thị đạt mức nhanh hơn $1/\cbclaim{noise}$ lần, tức
+phần lớn đồ thị nhỏ gần như hoà. Khác biệt rõ nằm ở các đồ thị trung bình và lớn, nơi số mệnh đề
+của pairwise tăng nhanh hơn. Hình~\ref{fig:kstar} cho thấy $k^*$ tăng theo $n$ trong từng họ
+(chậm nhất ở hypercube và lưới 3D) và tăng theo bậc lớn nhất, phù hợp với cận dưới bậc chia đôi.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_kstar.pdf}
+  \caption{$k^*$ theo $n$ cho từng họ đồ thị và $k^*$ theo bậc lớn nhất.}
+  \label{fig:kstar}
+\end{figure}
+
+\subsection{Ablation các nhân tố}
+
+Sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs} đồ thị, rồi confirmation
+\cbclaim{ab_nconf} cấu hình tốt nhất trên toàn bộ \cbclaim{n_graphs} đồ thị
+(Bảng~\ref{tab:abl}), cho thấy cấu hình \texttt{\cbclaim{ab_best_id}} đứng đầu với hạng trung
+bình \cbclaim{ab_best_rank}, giải xong \cbclaim{ab_best_solved} đồ thị và trung vị tỉ lệ
+\cbclaim{ab_best_rmed} so với baseline. Baseline \texttt{\cbclaim{ab_base_id}} chỉ giải xong
+\cbclaim{ab_base_solved} và có trung vị tỉ lệ \cbclaim{ab_base_rmed}. Tuy vậy p-value Holm của
+cấu hình tốt nhất là \cbclaim{ab_best_p}, tức chưa vượt ngưỡng ý nghĩa $\alpha = \cbclaim{alpha}$:
+thứ hạng nhất quán nhưng chênh lệch chưa đủ lớn để kết luận thống kê.
+
+\input{../results/tables/tab_ablation}
+
+\subsection{Bốn paradigm trên cùng đồ thị}
+
+Bảng~\ref{tab:par} so SAT (order, \texttt{fix1}), CP-SAT, ILP và NILS trên \cbclaim{cp_n} đồ thị
+với \cbclaim{cp_runs} lần chạy. SAT chứng minh tối ưu cả \cbclaim{cp_sat_proven} đồ thị; CP-SAT
+chứng minh \cbclaim{cp_cpsat_proven} và dừng ở nghiệm khả thi trên \cbclaim{cp_cpsat_feas} đồ thị
+trong giới hạn \cbclaim{compare_limit}~s; ILP chạy \cbclaim{cp_mip_graphs} đồ thị (phần còn lại
+SKIPPED vì $n > \cbclaim{mip_maxn}$) và chứng minh \cbclaim{cp_mip_proven}; NILS chứng minh
+\cbclaim{cp_local_search_proven} và chỉ đưa ra cận trên ở \cbclaim{cp_local_search_feas} đồ thị.
+
+Tính theo trung vị thời gian mỗi đồ thị, CP-SAT chậm hơn SAT \cbclaim{cp_cpsat_rmed} lần (trung
+vị, lớn nhất \cbclaim{cp_cpsat_rmax}) và vượt ngưỡng \cbnoise ở
+\cbclaim{cp_cpsat_slower} đồ thị. ILP chậm hơn SAT \cbclaim{cp_mip_rmed} lần (trung vị, lớn nhất
+\cbclaim{cp_mip_rmax}) trên \cbclaim{cp_mip_graphs} đồ thị nó chạy. NILS là đối thủ thực sự về
+thời gian: trung vị tỉ lệ \cbclaim{cp_local_search_rmed} so với SAT, lớn nhất
+\cbclaim{cp_local_search_rmax}, nhanh nhất ở \cbshare{cp_local_search_fast}{cp_n} đồ thị,
+và nằm trong \cbnoise của phương pháp nhanh nhất ở \cbclaim{cp_ls_within} đồ thị.
+Đổi lại, lấy giá trị tốt nhất qua các lần lặp, NILS chỉ đạt $k^*$ ở \cbshare{cp_ls_ok}{cp_n} đồ thị và hụt ở \cbclaim{cp_ls_bad} đồ thị, không có chứng minh tối ưu nào.
+
+\input{../results/tables/tab_paradigms}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_cactus.pdf}
+  \caption{Cactus plot: số đồ thị giải xong theo thời gian tích luỹ, bốn paradigm.}
+  \label{fig:cactus}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_heatmap.pdf}
+  \caption{Tỉ lệ thời gian so với phương pháp nhanh nhất cho từng đồ thị.}
+  \label{fig:heatmap}
+\end{figure}
+
+\subsection{Quy mô: bộ Harwell--Boeing}
+\label{sec:hb}
+
+Trên \cbclaim{sc_n} ma trận thưa, order encoding chứng minh tối ưu \cbclaim{sc_opt} đồ thị, hết
+giờ ở \cbclaim{sc_timeout} đồ thị với gap \cbclaim{sc_worst_gap} ($k_{lb} = \cbclaim{sc_worst_lb}$,
+$k_{ub} = \cbclaim{sc_worst_ub}$, giới hạn \cbclaim{sc_worst_limit}~s). Đồ thị lớn nhất giải xong
+có $n = \cbclaim{sc_big_n}$, chứng minh tối ưu trong \cbclaim{sc_big_t}~s với giới hạn
+\cbclaim{sc_big_limit}~s. Trung vị thời gian là \cbclaim{sc_med_t}~s và đỉnh bộ nhớ là
+\cbclaim{sc_peak}~MB, cho thấy với encoding $O(n^2)$ bộ nhớ là ràng buộc thực tế khi tăng $n$.
+
+\input{../results/tables/tab_hb_gap}
+
+\subsection{Kiểm chứng chéo}
+
+Bảng $C_b^*$ chép từ bài báo có \cbclaim{au_rows} dòng; \cbclaim{au_ok} dòng trong số đó có lần
+chạy tương ứng và khớp giá trị. Với bộ Harwell--Boeing, \cbclaim{au_scale_ok} trong
+\cbclaim{au_scale_rows} dòng của bảng cũng khớp giá trị chứng minh được. Các dòng còn lại không có
+instance trong registry (caterpillar không đều cạnh của bản legacy, hoặc đồ thị chưa chạy), nên
+được ghi là ``no run'' thay vì bị coi là sai.
+
+\section{Thảo luận}
+
+\textbf{Order thắng về số mệnh đề, không thắng tuyệt đối về thời gian.} CNF của order chỉ bằng
+\cbclaim{sz_clause_med} lần pairwise về số mệnh đề (trung vị) và tổng thời gian là
+\cbclaim{t_tot_order}~s so với \cbclaim{t_tot_pairwise}~s của pairwise, nhưng tỉ lệ theo từng đồ
+thị chỉ có trung vị \cbclaim{r_order_med} và \cbclaim{r_order_faster} đồ thị đạt mức nhanh hơn
+$1/\cbclaim{noise}$. Cách phát biểu đúng là order có lợi trên các đồ thị vừa và lớn, còn trên đồ
+thị nhỏ hai encoding gần như tương đương trong sai số đo.
+
+\textbf{Chứng minh tối ưu là thứ NILS không thay thế được.} NILS nhanh nhất ở
+\cbshare{cp_local_search_fast}{cp_n} đồ thị và có trung vị tỉ lệ \cbclaim{cp_local_search_rmed}
+so với SAT, nhưng sai $k^*$ ở \cbclaim{cp_ls_bad} đồ thị và không có chứng minh. CP-SAT chứng
+minh được \cbshare{cp_cpsat_proven}{cp_n} đồ thị nhưng chậm hơn SAT
+\cbclaim{cp_cpsat_rmed} lần (trung vị), vượt xa ngưỡng nhiễu \cbnoise ở
+\cbclaim{cp_cpsat_slower} đồ thị. Vì vậy với CBMP, mô hình SAT là lựa chọn phù hợp khi cần giá
+trị tối ưu kèm chứng minh, còn heuristic phù hợp khi chỉ cần một bố cục tốt nhanh.
+
+\textbf{Khác biệt nhỏ hơn ngưỡng nhiễu không nên diễn giải.} Ablation có thứ hạng nhất quán cho
+\texttt{\cbclaim{ab_best_id}} (hạng trung bình \cbclaim{ab_best_rank}, trung vị tỉ lệ
+\cbclaim{ab_best_rmed}) nhưng p-value Holm \cbclaim{ab_best_p} $> \alpha = \cbclaim{alpha}$: với
+\cbclaim{ab_nconf} cấu hình và \cbclaim{n_graphs} đồ thị, dữ liệu chưa đủ để nói cấu hình này tốt
+hơn một cách có ý nghĩa thống kê. Báo cáo giữ nguyên mức phát biểu đó thay vì chọn một cấu hình
+``tốt nhất'' như kết luận chắc chắn.
+
+\textbf{Giới hạn quy mô đến từ bậc của encoding.} Ở $n = \cbclaim{sc_big_n}$, CNF đã cần hàng
+trăm nghìn biến và mệnh đề, đỉnh bộ nhớ \cbclaim{sc_peak}~MB; các ma trận lớn hơn trong bộ
+Harwell--Boeing không chạy nổi trong giới hạn đặt ra. Việc giảm $k$ theo từng bước cũng làm tổng
+thời gian lớn hơn nhiều so với một lần giải, nên cải tiến tiếp theo nên nhắm vào tìm $k$ bằng tìm
+kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần liên thông.
+
+\section{Hạn chế}
+
+\begin{itemize}
+  \item Toàn bộ số đo ở mục~\ref{sec:hb} và phần so sánh bốn paradigm đến từ một máy
+        (\cbclaim{machine}), một luồng, nên không nói được gì về khả năng mở rộng theo số nhân.
+  \item Benchmark encoding gốc chạy trên máy khác (\cbclaim{bench_cpus} CPU, Python
+        \cbclaim{py_bench}), nên so sánh tuyệt đối giữa bảng thời gian encoding và bảng bốn
+        paradigm chỉ mang tính tham khảo; các tỉ lệ trong từng bảng thì nhất quán vì cùng một lần
+        đo.
+  \item ILP bị giới hạn ở $n \le \cbclaim{mip_maxn}$, nên kết luận về ILP chỉ áp dụng cho đồ thị
+        nhỏ.
+  \item NILS là cài đặt đơn giản (greedy theo bậc, 2-swap, perturbation, multi-start); một
+        metaheuristic tinh chỉnh tốt hơn có thể thu hẹp khoảng cách về thời gian.
+  \item Chỉ CaDiCaL được dùng cho các kết luận về thời gian SAT; solver khác có thể cho thứ hạng
+        khác trên từng đồ thị.
+  \item Bảng $C_b^*$ đã biết chỉ có \cbshare{au_ok}{au_rows} dòng trùng bộ đồ thị tự
+        sinh và \cbshare{au_scale_ok}{au_scale_rows} dòng trùng bộ Harwell--Boeing, nên
+        kiểm chứng chéo không phủ toàn bộ bộ dữ liệu.
+\end{itemize}
+
+\section{Kết luận}
+
+Order encoding với ràng buộc cạnh dạng cửa sổ và phá đối xứng \texttt{fix1} là cấu hình làm việc
+của đồ án: nó chứng minh tối ưu \cbshare{n_proven_order}{n_graphs} đồ thị tự sinh và
+\cbshare{sc_opt}{sc_n} ma trận Harwell--Boeing. Pairwise là đối chứng cần thiết để kiểm
+chứng tính đúng và để thấy rõ trade-off số biến--số mệnh đề. So với CP-SAT và ILP, mô hình SAT
+nhanh hơn nhiều bậc trên cùng giao thức đo; so với NILS, nó chậm hơn ở một phần số đồ thị nhưng
+đổi lại có chứng minh tối ưu. Hướng tiếp theo là giảm chi phí tìm $k$, mở rộng bộ dữ liệu và thử
+thêm solver.
+
+\appendix
+
+\section{Tái lập}
+
+Toàn bộ hình, bảng và con số trong báo cáo được sinh lại bằng các lệnh sau, không có giá trị đo
+nào nhập tay:
+
+{\footnotesize
+\begin{verbatim}
+python src/benchmark.py --out results      # results.csv, meta.json
+python src/summarize.py --results results  # summary.csv, sizes.csv
+python src/report.py --check               # figures, tables, report, macros
+make report                                # summarize + report
+xelatex docs/report.tex                    # this PDF
+\end{verbatim}
+}
+
+\begin{sloppypar}
+\noindent Tệp sinh ra: \texttt{results/figures/*.pdf} (kích thước CNF, vòng tròn nhãn, $k^*$ theo
+$n$ và theo bậc, cactus, heatmap), \texttt{results/tables/*.tex} (năm bảng được
+\texttt{\textbackslash input} ở trên), \texttt{docs/report\_numbers.tex} (macro
+\texttt{\textbackslash cbclaim} cho từng claim), \texttt{results/report\_audit.csv} (mỗi token số
+trong mục Kết quả và Thảo luận, và việc nó có thuộc một claim đọc từ CSV hay không),
+\texttt{results/report\_claims.csv} (danh sách claim, giá trị và tệp nguồn).
+\end{sloppypar}
+
+\begin{thebibliography}{9}
+
+\bibitem{cadical}
+A.~Biere, K.~Fazekas, M.~Fleury, M.~Heisinger.
+\newblock CaDiCaL, Kissat, Paracooba: the SAT~competition 2020 solvers.
+\newblock Trong \emph{Proceedings of SAT Competition 2020}, 2020.
+
+\bibitem{crawford1994}
+J.~M. Crawford, A.~B. Baker.
+\newblock Experimental results on the application of satisfiability algorithms to scheduling
+  problems.
+\newblock Trong \emph{Proceedings of AAAI}, 1994.
+
+\bibitem{diaz2002}
+J.~D\'iaz, J.~Petit, M.~Serna.
+\newblock A survey of graph layout problems.
+\newblock \emph{ACM Computing Surveys}, 34(3):313--356, 2002.
+
+\bibitem{duff1989}
+I.~S. Duff, R.~G. Grimes, J.~G. Lewis.
+\newblock Sparse matrix test problems.
+\newblock \emph{ACM Transactions on Mathematical Software}, 15(1):1--14, 1989.
+
+\bibitem{ortools}
+L.~Perron, V.~Furnon.
+\newblock OR-Tools.
+\newblock Google, \url{https://developers.google.com/optimization}.
+
+\bibitem{pulp}
+S.~Mitchell, M.~O'Sullivan, I.~Dunning.
+\newblock PuLP: a linear programming toolkit for Python.
+\newblock \emph{Technical report}, The University of Auckland, 2011.
+
+\bibitem{pysat}
+A.~Ignatiev, A.~Morgado, J.~Marques-Silva.
+\newblock PySAT: a Python toolkit for prototyping with SAT oracles.
+\newblock Trong \emph{Proceedings of SAT}, 2018.
+
+\end{thebibliography}
+
+\end{document}
