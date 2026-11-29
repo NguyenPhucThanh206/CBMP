@@ -1,12 +1,3 @@
-% docs/report.tex -- báo cáo đồ án theo mẫu Elsevier (elsarticle, bản preprint).
-%
-% Biên dịch: xelatex docs/report.tex   (hai lần, để \ref ổn định), hoặc: make pdf
-% Cần font DejaVu (có sẵn trên Ubuntu/Fedora); nếu thiếu, đổi ba dòng \set*m font bên dưới.
-%
-% Quy ước số liệu: mọi giá trị đo đạc được viết bằng \cbclaim{key}, không gõ tay. Các macro
-% này nằm trong docs/report_numbers.tex, sinh bởi src/report.py từ results/*.csv; key trùng
-% với kết quả trong results/report_claims.csv. Thiếu key thì biên dịch báo lỗi, không âm thầm
-% hiện số cũ. Bảng lấy từ results/tables/, hình từ results/figures/ (cũng do src/report.py sinh).
 \documentclass[preprint,12pt,a4paper]{elsarticle}
 
 \usepackage{fontspec}
@@ -15,16 +6,15 @@
 \setmonofont{DejaVu Sans Mono}[Scale=0.86]
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{adjustbox}   % the generated tables shrink themselves when wider than the text block
+\usepackage{adjustbox}   
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{../results/figures/}}
 \input{report_numbers}
 
-% hai mẫu số lặp lại nhiều lần trong thân bài
-\newcommand{\cbshare}[2]{\cbclaim{#1}/\cbclaim{#2}}  % ví dụ 24/24
-\newcommand{\cbnoise}{\cbclaim{noise}$\times$}       % ngưỡng nhiễu
+\newcommand{\cbshare}[2]{\cbclaim{#1}/\cbclaim{#2}}  
+\newcommand{\cbnoise}{\cbclaim{noise}$\times$}      
 
 \journal{Các vấn đề hiện đại trong Khoa học Máy tính}
 
@@ -32,34 +22,19 @@
 
 \begin{frontmatter}
 
-\title{Tối thiểu hoá băng thông vòng bằng SAT: pairwise và order encoding}
+\title{Giải chính xác bài toán tối thiểu hóa băng thông vòng bằng SAT: mã hóa pairwise và mã hóa thứ tự}
 
-\author[a]{Nguyễn Phúc Thành}
-\author[a]{Đặng Công Anh}
-\address[a]{Đồ án môn Các vấn đề hiện đại trong Khoa học Máy tính\\
-Giảng viên hướng dẫn: Tô Văn Khánh}
+\author{Nguyễn Phúc Thành (240221629)}
+\author{Đặng Công Anh (24021357)}
+\address{Khoa Công nghệ Thông tin, Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội\\
+Đồ án môn học: Các vấn đề hiện đại trong Khoa học Máy tính}
 
 \begin{abstract}
-Bài toán tối thiểu hoá băng thông vòng (cyclic bandwidth minimization, CBMP) hỏi cách dán
-nhãn $1..n$ cho các đỉnh của một đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các
-cạnh là nhỏ nhất. Chúng tôi mã hoá bài toán quyết định $F_k$ thành SAT theo hai cách: pairwise
-(biến $x_{v,i}$ cho từng cặp đỉnh--nhãn) và order (biến ngưỡng $y_{v,i}$ kèm ràng buộc lực
-lượng), rồi giải bằng CaDiCaL qua PySAT, tăng $k$ dần từ một cận dưới. Trên \cbclaim{n_graphs}
-đồ thị tự sinh thuộc \cbclaim{n_families} họ, order encoding chứng minh tối ưu
-\cbshare{n_proven_order}{n_graphs} đồ thị với tổng thời gian \cbclaim{t_tot_order}~s,
-so với \cbclaim{t_tot_pairwise}~s của pairwise, vốn chỉ hoàn tất \cbclaim{n_proven_pairwise}
-đồ thị; CNF của order chỉ bằng \cbclaim{sz_clause_med} lần số mệnh đề của pairwise nhưng dùng
-\cbclaim{sz_var_med} lần số biến. So sánh bốn mô hình trên cùng bộ đồ thị, CP-SAT chậm hơn SAT
-\cbclaim{cp_cpsat_rmed} lần (trung vị) dù chứng minh được \cbshare{cp_cpsat_proven}{cp_n} đồ thị; ILP chỉ chạy tới $n \le \cbclaim{mip_maxn}$; tìm kiếm cục bộ NILS nhanh
-nhất ở \cbshare{cp_local_search_fast}{cp_n} đồ thị nhưng chỉ đạt $k^*$ ở
-\cbshare{cp_ls_ok}{cp_n} đồ thị và không đưa ra chứng minh tối ưu nào. Trên bộ
-Harwell--Boeing, order encoding chứng minh tối ưu \cbshare{sc_opt}{sc_n} ma trận;
-ma trận lớn nhất ($n = \cbclaim{sc_big_n}$) giải xong trong \cbclaim{sc_big_t}~s với giới hạn
-\cbclaim{sc_big_limit}~s.
+Bài toán tối thiểu hóa băng thông vòng (CBMP) yêu cầu tìm cách gán nhãn song ánh cho các đỉnh của đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các cạnh là nhỏ nhất. Nghiên cứu biểu diễn bài toán quyết định $F_k$ thành SAT bằng mã hóa pairwise và mã hóa thứ tự, sau đó giải các công thức bằng CaDiCaL thông qua PySAT. Trên \cbclaim{n_graphs} đồ thị tự sinh thuộc \cbclaim{n_families} họ, mã hóa thứ tự chứng minh tối ưu cho \cbshare{n_proven_order}{n_graphs} trường hợp, trong khi pairwise chứng minh được \cbshare{n_proven_pairwise}{n_graphs}. Trung vị số mệnh đề của mã hóa thứ tự bằng \cbclaim{sz_clause_med} lần pairwise, còn số biến bằng \cbclaim{sz_var_med} lần. Nghiên cứu cũng so sánh SAT với CP-SAT, quy hoạch tuyến tính nguyên và tìm kiếm cục bộ, đồng thời đánh giá trên các ma trận thưa Harwell--Boeing. Kết quả cho thấy dạng cửa sổ của mã hóa thứ tự phù hợp với các trường hợp vừa và lớn, dù các biến phụ trợ cho ràng buộc lực lượng làm tăng nhu cầu bộ nhớ.
 \end{abstract}
 
 \begin{keyword}
-cyclic bandwidth \sep SAT encoding \sep order encoding \sep CP-SAT \sep Harwell--Boeing
+Tối thiểu hóa băng thông vòng \sep Giải SAT \sep Mã hóa thứ tự \sep Bố trí đồ thị \sep Harwell--Boeing
 \end{keyword}
 
 \end{frontmatter}
@@ -76,18 +51,20 @@ lần SAT đầu tiên; UNSAT tại $k-1$ cùng SAT tại $k$ là chứng nhận
 CBMP là phiên bản ``vòng'' của bài toán băng thông và xuất hiện trong bố cục mạch, xếp lịch và
 thiết kế mạng; bài toán thuộc lớp NP-khó và các phương pháp thực tế chia thành ba nhóm: heuristic
 bố cục, tìm kiếm cục bộ và mô hình hoá thành bài toán tổ hợp giải chính xác \cite{diaz2002}.
-Đóng góp của đồ án là (i) hai encoding SAT cho $F_k$ cùng các biến thể về ràng buộc cạnh và phá
+Đóng góp của đồ án là (i) hai mã hóa SAT cho $F_k$ cùng các biến thể về ràng buộc cạnh và phá
 đối xứng, (ii) đánh giá định lượng giữa chúng trên cùng một giao thức đo, (iii) so sánh với
 CP-SAT, ILP và tìm kiếm cục bộ, và (iv) chạy trên bộ Harwell--Boeing để chỉ ra giới hạn thực tế
 của encoding $O(n^2)$.
 
-\section{Công trình liên quan}
+\section{Cơ sở bài toán}
 
-Encoder order (threshold encoding) là cách chuẩn để đưa bài toán gán giá trị nguyên vào SAT: biến
+\subsection{Định nghĩa bài toán}
+
+Mã hóa thứ tự (mã hóa ngưỡng) là cách chuẩn để đưa bài toán gán giá trị nguyên vào SAT: biến
 $y_{v,i}$ phát biểu ``$f(v) \le i$'', tính đơn điệu cho phép suy ra mọi so sánh bằng mệnh đề hai
 literal, và ràng buộc hoán vị trở thành ràng buộc lực lượng trên từng ngưỡng
 \cite{crawford1994}. Các ràng buộc lực lượng ở đây được cài qua PySAT \cite{pysat}, tức bộ đếm
-tuần tự và totalizer cổ điển. Encoder pairwise (biến $x_{v,i}$ cho từng nhãn) là cách đối chứng
+tuần tự và totalizer cổ điển. Mã hóa pairwise (biến $x_{v,i}$ cho từng nhãn) là cách đối chứng
 trực tiếp: nhiều biến hơn nhưng mỗi ràng buộc cạnh chỉ cần một mệnh đề cho mỗi cặp nhãn bị cấm.
 
 Về công cụ, chúng tôi dùng PySAT với solver CaDiCaL \cite{cadical}; đối chứng là OR-Tools CP-SAT
@@ -96,17 +73,19 @@ Với CBMP nói riêng, tài liệu chủ yếu là các heuristic bố cục v�
 không kèm chứng minh tối ưu, nên báo cáo tách rõ ``giá trị tốt nhất tìm được'' khỏi ``giá trị đã
 chứng minh tối ưu''. Bộ ma trận thưa dùng ở mục~\ref{sec:hb} là Harwell--Boeing \cite{duff1989}.
 
-\section{Mã hoá}
+\subsection{Các nghiên cứu liên quan}
 
-\subsection{Pairwise}
+\section{Phương pháp giải chính xác bằng SAT}
+
+\subsection{Mã hóa pairwise}
 
 Biến $x_{v,i}$ với $v \in V$, $i \in 1..n$; $x_{v,i}$ đúng khi $f(v) = i$. Mỗi đỉnh nhận đúng
 một nhãn (ALO + AMO) và mỗi nhãn được dùng đúng một lần (AMO theo nhãn). Với cạnh $\{u,v\}$, mọi
 cặp nhãn $(a,b)$ với $d_n(a,b) > k$ bị cấm bằng mệnh đề $\neg x_{u,a} \vee \neg x_{v,b}$. Số biến
 là $n^2$; số mệnh đề cạnh là $O(m \cdot n \cdot (n-2k))$, nên CNF nhỏ đi nhanh khi $k$ gần $n/2$
-nhưng khi $k$ nhỏ thì đây là encoding nhiều mệnh đề nhất trong ba encoding được so sánh.
+nhưng khi $k$ nhỏ thì đây là cách mã hóa có nhiều mệnh đề nhất trong ba cách mã hóa được so sánh.
 
-\subsection{Order}
+\subsection{Mã hóa thứ tự}
 
 Biến $y_{v,i}$ với $i = 1..n-1$, cùng hai hằng $y_{v,0} = \bot$ và $y_{v,n} = \top$; $y_{v,i}$
 đúng khi $f(v) \le i$. Đơn điệu: $\neg y_{v,i} \vee y_{v,i+1}$. Hoán vị: $\sum_v y_{v,i} = i$ cho
@@ -116,17 +95,17 @@ quanh mỗi nhãn (mặc định), \texttt{pairs} liệt kê đầy đủ cặp 
 \texttt{window} nhỏ hơn nhiều nhưng phụ thuộc vào việc ràng buộc đơn điệu lan truyền đủ mạnh, nên
 nó được kiểm chứng chéo với pairwise và với brute force trên các đồ thị nhỏ trong \texttt{tests/}.
 
-Hình~\ref{fig:circle} vẽ bốn labeling tối ưu trên vòng tròn nhãn: mỗi cạnh là một dây cung, màu
+Hình~\ref{fig:circle} vẽ bốn cách gán nhãn tối ưu trên vòng tròn nhãn: mỗi cạnh là một dây cung, màu
 theo $d_n(f(u), f(v))/k^*$, nên dây cung càng sáng càng gần ngưỡng $k^*$.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig_circle.pdf}
-  \caption{Bốn labeling tối ưu trên vòng tròn nhãn; màu dây cung theo $d_n(f(u),f(v))/k^*$.}
+  \caption{Bốn cách gán nhãn tối ưu trên vòng tròn nhãn; màu dây cung theo $d_n(f(u),f(v))/k^*$.}
   \label{fig:circle}
 \end{figure}
 
-\subsection{Phá đối xứng và cách tìm \texorpdfstring{$k$}{k}}
+\subsection{Phá đối xứng và tối ưu hóa}
 
 $CB(f)$ bất biến dưới phép quay và phản chiếu nhãn, nên có thể cố định đỉnh bậc lớn nhất vào nhãn
 $1$ (\texttt{fix1}), hoặc thêm ràng buộc rằng một láng giềng của nó nằm trong nửa đầu cửa sổ
@@ -137,7 +116,7 @@ incremental dùng lại một solver và thêm mệnh đề khi giảm $k$.
 
 \subsection{Kích thước CNF tại \texorpdfstring{$k^*$}{k*}}
 
-Bảng~\ref{tab:cnf} và Hình~\ref{fig:cnf} so kích thước CNF của ba encoding tại cùng giá trị
+Bảng~\ref{tab:cnf} và Hình~\ref{fig:cnf} so kích thước CNF của ba cách mã hóa tại cùng giá trị
 $k^*$ (dựng trực tiếp từ đồ thị, không cần giải). Số mệnh đề của order chỉ bằng
 \cbclaim{sz_clause_med} lần pairwise (trung vị), cao nhất \cbclaim{sz_clause_max} lần, nhưng số
 biến nhiều hơn \cbclaim{sz_var_med} lần vì mỗi đỉnh cần $n-1$ biến ngưỡng cộng biến phụ cho ràng
@@ -151,11 +130,13 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig_cnf_size.pdf}
-  \caption{Số mệnh đề tại $k^*$ theo $n$ cho ba encoding.}
+  \caption{Số mệnh đề tại $k^*$ theo $n$ cho ba cách mã hóa.}
   \label{fig:cnf}
 \end{figure}
 
-\section{Thiết lập thực nghiệm}
+\section{Thực nghiệm tính toán}
+
+\subsection{Thiết lập thực nghiệm}
 
 \begin{sloppypar}
 \begin{itemize}
@@ -174,13 +155,13 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
   \item \textbf{Benchmark encoding:} giới hạn \cbclaim{bench_limit}~s cho mỗi lần giải $F_k$,
         chạy trên máy \cbclaim{bench_cpus} CPU với Python \cbclaim{py_bench}; thời gian của một
         phương pháp trên một đồ thị là tổng thời gian chuỗi $F_k$ từ cận dưới tới $k^*$.
-  \item \textbf{Ablation:} sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs}
-        đồ thị với giới hạn \cbclaim{ab_screen_limit}~s, sau đó confirmation
+  \item \textbf{loại bỏ từng thành phần:} sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs}
+        đồ thị với giới hạn \cbclaim{ab_screen_limit}~s, sau đó giai đoạn xác nhận
         \cbclaim{ab_nconf} cấu hình với giới hạn \cbclaim{ab_confirm_limit}~s.
   \item \textbf{Quy mô:} bộ Harwell--Boeing với giới hạn \cbclaim{scale_limits}~s mỗi đồ thị;
         mỗi đồ thị có thể có nhiều dòng trong CSV và báo cáo giữ dòng tốt nhất.
   \item \textbf{Thước đo:} thời gian tường (encode + solve); tỉ lệ thời gian so với SAT trên cùng
-        đồ thị; tỉ lệ so với phương pháp nhanh nhất cho heatmap; tỉ lệ so với baseline pairwise
+        đồ thị; tỉ lệ so với phương pháp nhanh nhất cho bản đồ nhiệt; tỉ lệ so với đối chứng pairwise
         cho các encoding. Một khác biệt chỉ được gọi là khác biệt khi tỉ lệ vượt ngưỡng nhiễu
         \cbnoise; kiểm định Wilcoxon có hiệu chỉnh Holm ở mức ý nghĩa
         $\alpha = \cbclaim{alpha}$.
@@ -194,18 +175,18 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
 --check} kiểm tra điều đó, và các bảng/hình ở đây được sinh từ cùng các tệp ấy.
 \end{sloppypar}
 
-\section{Kết quả}
+\subsection{Kết quả}
 
-\subsection{Thời gian giải của ba encoding}
+\subsubsection{Thời gian giải của các mã hóa SAT}
 
 Bảng~\ref{tab:time} tổng hợp thời gian giải trọn chuỗi $F_k$ trên \cbclaim{n_graphs} đồ thị.
-Order encoding hoàn tất \cbshare{n_proven_order}{n_graphs} đồ thị với tổng
-\cbclaim{t_tot_order}~s; order-pairs cũng hoàn tất \cbshare{n_proven_order_pairs}{n_graphs} đồ thị với \cbclaim{t_tot_order_pairs}~s, còn pairwise chỉ xong
+Mã hóa thứ tự hoàn tất \cbshare{n_proven_order}{n_graphs} đồ thị với tổng
+\cbclaim{t_tot_order}~s; dạng thứ tự liệt kê cặp cũng hoàn tất \cbshare{n_proven_order_pairs}{n_graphs} đồ thị với \cbclaim{t_tot_order_pairs}~s, còn pairwise chỉ xong
 \cbshare{n_proven_pairwise}{n_graphs} nhưng đã tốn \cbclaim{t_tot_pairwise}~s (ba đồ thị
 lớn dừng ở giới hạn thời gian). Tỉ lệ thời gian theo từng đồ thị của order so với pairwise có
 trung vị \cbclaim{r_order_med} và lớn nhất \cbclaim{r_order_max}; order chậm hơn ngưỡng
 \cbnoise ở \cbclaim{r_order_slower} đồ thị và nhanh hơn $1/\cbclaim{noise}$ ở
-\cbclaim{r_order_faster} đồ thị. Với order-pairs, trung vị tỉ lệ là \cbclaim{r_order_pairs_med},
+\cbclaim{r_order_faster} đồ thị. Với dạng thứ tự liệt kê cặp, trung vị tỉ lệ là \cbclaim{r_order_pairs_med},
 lớn nhất \cbclaim{r_order_pairs_max}, và số đồ thị chậm hơn ngưỡng là \cbclaim{r_order_pairs_slower}.
 
 \input{../results/tables/tab_time}
@@ -223,20 +204,20 @@ của pairwise tăng nhanh hơn. Hình~\ref{fig:kstar} cho thấy $k^*$ tăng th
   \label{fig:kstar}
 \end{figure}
 
-\subsection{Ablation các nhân tố}
+\subsubsection{Thí nghiệm loại bỏ từng thành phần}
 
-Sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs} đồ thị, rồi confirmation
+Sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs} đồ thị, rồi giai đoạn xác nhận
 \cbclaim{ab_nconf} cấu hình tốt nhất trên toàn bộ \cbclaim{n_graphs} đồ thị
 (Bảng~\ref{tab:abl}), cho thấy cấu hình \texttt{\cbclaim{ab_best_id}} đứng đầu với hạng trung
 bình \cbclaim{ab_best_rank}, giải xong \cbclaim{ab_best_solved} đồ thị và trung vị tỉ lệ
-\cbclaim{ab_best_rmed} so với baseline. Baseline \texttt{\cbclaim{ab_base_id}} chỉ giải xong
+\cbclaim{ab_best_rmed} so với đối chứng. Baseline \texttt{\cbclaim{ab_base_id}} chỉ giải xong
 \cbclaim{ab_base_solved} và có trung vị tỉ lệ \cbclaim{ab_base_rmed}. Tuy vậy p-value Holm của
 cấu hình tốt nhất là \cbclaim{ab_best_p}, tức chưa vượt ngưỡng ý nghĩa $\alpha = \cbclaim{alpha}$:
 thứ hạng nhất quán nhưng chênh lệch chưa đủ lớn để kết luận thống kê.
 
 \input{../results/tables/tab_ablation}
 
-\subsection{Bốn paradigm trên cùng đồ thị}
+\subsubsection{So sánh với phương pháp chính xác và heuristic}
 
 Bảng~\ref{tab:par} so SAT (order, \texttt{fix1}), CP-SAT, ILP và NILS trên \cbclaim{cp_n} đồ thị
 với \cbclaim{cp_runs} lần chạy. SAT chứng minh tối ưu cả \cbclaim{cp_sat_proven} đồ thị; CP-SAT
@@ -270,10 +251,10 @@ và nằm trong \cbnoise của phương pháp nhanh nhất ở \cbclaim{cp_ls_wi
   \label{fig:heatmap}
 \end{figure}
 
-\subsection{Quy mô: bộ Harwell--Boeing}
+\subsubsection{Kết quả trên ma trận Harwell--Boeing}
 \label{sec:hb}
 
-Trên \cbclaim{sc_n} ma trận thưa, order encoding chứng minh tối ưu \cbclaim{sc_opt} đồ thị, hết
+Trên \cbclaim{sc_n} ma trận thưa, mã hóa thứ tự chứng minh tối ưu \cbclaim{sc_opt} đồ thị, hết
 giờ ở \cbclaim{sc_timeout} đồ thị với gap \cbclaim{sc_worst_gap} ($k_{lb} = \cbclaim{sc_worst_lb}$,
 $k_{ub} = \cbclaim{sc_worst_ub}$, giới hạn \cbclaim{sc_worst_limit}~s). Đồ thị lớn nhất giải xong
 có $n = \cbclaim{sc_big_n}$, chứng minh tối ưu trong \cbclaim{sc_big_t}~s với giới hạn
@@ -282,7 +263,7 @@ có $n = \cbclaim{sc_big_n}$, chứng minh tối ưu trong \cbclaim{sc_big_t}~s 
 
 \input{../results/tables/tab_hb_gap}
 
-\subsection{Kiểm chứng chéo}
+\subsubsection{Đối chiếu với các giá trị đã công bố}
 
 Bảng $C_b^*$ chép từ bài báo có \cbclaim{au_rows} dòng; \cbclaim{au_ok} dòng trong số đó có lần
 chạy tương ứng và khớp giá trị. Với bộ Harwell--Boeing, \cbclaim{au_scale_ok} trong
@@ -297,7 +278,7 @@ instance trong registry (caterpillar không đều cạnh của bản legacy, ho
 \cbclaim{t_tot_order}~s so với \cbclaim{t_tot_pairwise}~s của pairwise, nhưng tỉ lệ theo từng đồ
 thị chỉ có trung vị \cbclaim{r_order_med} và \cbclaim{r_order_faster} đồ thị đạt mức nhanh hơn
 $1/\cbclaim{noise}$. Cách phát biểu đúng là order có lợi trên các đồ thị vừa và lớn, còn trên đồ
-thị nhỏ hai encoding gần như tương đương trong sai số đo.
+thị nhỏ hai cách mã hóa gần như tương đương trong sai số đo.
 
 \textbf{Chứng minh tối ưu là thứ NILS không thay thế được.} NILS nhanh nhất ở
 \cbshare{cp_local_search_fast}{cp_n} đồ thị và có trung vị tỉ lệ \cbclaim{cp_local_search_rmed}
@@ -307,7 +288,7 @@ minh được \cbshare{cp_cpsat_proven}{cp_n} đồ thị nhưng chậm hơn SAT
 \cbclaim{cp_cpsat_slower} đồ thị. Vì vậy với CBMP, mô hình SAT là lựa chọn phù hợp khi cần giá
 trị tối ưu kèm chứng minh, còn heuristic phù hợp khi chỉ cần một bố cục tốt nhanh.
 
-\textbf{Khác biệt nhỏ hơn ngưỡng nhiễu không nên diễn giải.} Ablation có thứ hạng nhất quán cho
+\textbf{Khác biệt nhỏ hơn ngưỡng nhiễu không nên diễn giải.} loại bỏ từng thành phần có thứ hạng nhất quán cho
 \texttt{\cbclaim{ab_best_id}} (hạng trung bình \cbclaim{ab_best_rank}, trung vị tỉ lệ
 \cbclaim{ab_best_rmed}) nhưng p-value Holm \cbclaim{ab_best_p} $> \alpha = \cbclaim{alpha}$: với
 \cbclaim{ab_nconf} cấu hình và \cbclaim{n_graphs} đồ thị, dữ liệu chưa đủ để nói cấu hình này tốt
@@ -342,7 +323,7 @@ kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần li
 
 \section{Kết luận}
 
-Order encoding với ràng buộc cạnh dạng cửa sổ và phá đối xứng \texttt{fix1} là cấu hình làm việc
+Mã hóa thứ tự với ràng buộc cạnh dạng cửa sổ và phá đối xứng \texttt{fix1} là cấu hình làm việc
 của đồ án: nó chứng minh tối ưu \cbshare{n_proven_order}{n_graphs} đồ thị tự sinh và
 \cbshare{sc_opt}{sc_n} ma trận Harwell--Boeing. Pairwise là đối chứng cần thiết để kiểm
 chứng tính đúng và để thấy rõ trade-off số biến--số mệnh đề. So với CP-SAT và ILP, mô hình SAT
@@ -352,7 +333,7 @@ thêm solver.
 
 \appendix
 
-\section{Tái lập}
+\section{Khả năng tái lập}
 
 Toàn bộ hình, bảng và con số trong báo cáo được sinh lại bằng các lệnh sau, không có giá trị đo
 nào nhập tay:
@@ -369,7 +350,7 @@ xelatex docs/report.tex                    # this PDF
 
 \begin{sloppypar}
 \noindent Tệp sinh ra: \texttt{results/figures/*.pdf} (kích thước CNF, vòng tròn nhãn, $k^*$ theo
-$n$ và theo bậc, cactus, heatmap), \texttt{results/tables/*.tex} (năm bảng được
+$n$ và theo bậc, cactus, bản đồ nhiệt), \texttt{results/tables/*.tex} (năm bảng được
 \texttt{\textbackslash input} ở trên), \texttt{docs/report\_numbers.tex} (macro
 \texttt{\textbackslash cbclaim} cho từng claim), \texttt{results/report\_audit.csv} (mỗi token số
 trong mục Kết quả và Thảo luận, và việc nó có thuộc một claim đọc từ CSV hay không),
@@ -407,7 +388,7 @@ L.~Perron, V.~Furnon.
 \bibitem{pulp}
 S.~Mitchell, M.~O'Sullivan, I.~Dunning.
 \newblock PuLP: a linear programming toolkit for Python.
-\newblock \emph{Technical report}, The University of Auckland, 2011.
+\newblock \emph{Technical report}, Đại học Auckland, 2011.
 
 \bibitem{pysat}
 A.~Ignatiev, A.~Morgado, J.~Marques-Silva.
