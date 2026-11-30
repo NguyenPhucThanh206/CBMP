@@ -1,11 +1,15 @@
 {
- "time": "2026-11-17 20:12:04",
- "commit": "81ae525ca8fd9b11a43fb1c53e843e14cb41cb8d",
+ "time": "2026-11-30 18:15:35",
+ "commit": "b9c2b9ab6ff88cccf500c2dba4518354716501c1",
  "python": "3.14.4",
- "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+ "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
  "cpu": "12th Gen Intel(R) Core(TM) i5-12450HX",
  "cpus": 12,
  "limit": 300.0,
+ "limits": [
+  60.0,
+  300.0
+ ],
  "encoding": "order",
  "options": {
   "edges": "window"
@@ -274,9 +278,5 @@
    "sha256": "1b0632104b72e4e99896f63dc47ac5ce73b3b7975157b1e09223f995250ed2c1",
    "source": "matrix/will57.mtx"
   }
- ],
- "limits": [
-  60.0,
-  300.0
  ]
 }

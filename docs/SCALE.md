@@ -15,7 +15,7 @@ python src/scale.py --summary-only --write-doc docs/SCALE.md
   Mỗi đồ thị có thể có nhiều dòng trong CSV (60 s rồi 300 s); bảng dưới đây giữ dòng tốt
   nhất cho mỗi đồ thị (OPTIMAL nếu có, ngược lại lần chạy lâu nhất).
 - Giới hạn mỗi đồ thị: 60, 300 s (tiến trình riêng, hard kill ở limit + 10 s).
-- Máy: 12th Gen Intel(R) Core(TM) i5-12450HX (12 CPU), Python 3.14.4, CaDiCaL 1.9.dev21, commit `81ae525ca8fd9b11a43fb1c53e843e14cb41cb8d`.
+- Máy: 12th Gen Intel(R) Core(TM) i5-12450HX (12 CPU), Python 3.14.4, CaDiCaL 1.9.dev21, commit `b9c2b9ab6ff88cccf500c2dba4518354716501c1`.
 - Encoding: `order`, edges = `window`, symmetry = `fix1`, solver `cadical195`.
 - Tên file và sha256 của từng instance: `results/scale/meta.json`, khoá `instances`.
 
