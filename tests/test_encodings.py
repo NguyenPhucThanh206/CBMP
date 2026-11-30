@@ -39,7 +39,6 @@ def labelings_within(graph, k):
 
 
 def projected_models(enc):
-    """All labelings that extend to a model of the CNF, found by enumeration with blocking."""
     found = set()
     with Solver(name="cadical195", bootstrap_with=enc.clauses) as s:
         while s.solve():
@@ -47,7 +46,7 @@ def projected_models(enc):
             key = tuple(lab[v] for v in range(enc.n))
             assert key not in found
             found.add(key)
-            # block this labeling: exclude every model that decodes to it
+
             s.add_clause([-l for l in enc.decode_lits(lab)])
     return found
 
@@ -57,8 +56,8 @@ def decode_lits_fn(enc):
     if enc.name == "pairwise":
         enc.decode_lits = lambda lab: [v * n + lab[v] for v in range(n)]
     else:
-        # a labeling is fixed by the y variables (y[v,i] true iff i >= label); y is fully
-        # determined by the label, so blocking all of them removes exactly that labeling
+
+
         enc.decode_lits = lambda lab: [(v * (n - 1) + i) if i >= lab[v] else -(v * (n - 1) + i)
                                        for v in range(n) for i in range(1, n)]
     return enc
@@ -158,10 +157,10 @@ def test_trivial_threshold_adds_no_edge_clauses():
     for name in ("pairwise", "order"):
         base = ENCODERS[name](Graph.from_edges(7, []), 3)
         full = ENCODERS[name](g, 3)
-        assert base.n_clauses == full.n_clauses  # k = n // 2: every pair is within distance k
+        assert base.n_clauses == full.n_clauses
 
 
-# --- the worked example n = 8, k = 2 from the specification ---------------------------------
+
 
 N8, K2 = 8, 2
 WINDOW = {1: {7, 8, 1, 2, 3}, 4: {2, 3, 4, 5, 6}, 8: {6, 7, 8, 1, 2}}
@@ -181,7 +180,7 @@ def allowed_labels_of_v(enc_name, a, **opt):
             lab = enc.decode(s.get_model())
             assert lab[0] == a
             out.add(lab[1])
-            # block this label of v (decode-based, via the main variables)
+
             if enc_name == "pairwise":
                 s.add_clause([-(1 * N8 + lab[1])])
             else:
@@ -193,12 +192,12 @@ def allowed_labels_of_v(enc_name, a, **opt):
 @pytest.mark.parametrize("name,opt", [("pairwise", {}), ("order", {}), ("order", {"edges": "pairs"})])
 @pytest.mark.parametrize("a", sorted(WINDOW))
 def test_spec_example_windows(name, opt, a):
-    # v may take any label in the window W_k(a) except a itself (labels are distinct)
+
     assert allowed_labels_of_v(name, a, **opt) == WINDOW[a] - {a}
 
 
 def test_spec_example_labels_1_and_7_are_compatible():
-    # |1 - 7| = 6 > 2, but the cyclic distance is 2: an absolute-difference rule would be wrong
+
     g = Graph.from_edges(N8, [(0, 1)])
     for name in ("pairwise", "order"):
         assert 7 in allowed_labels_of_v(name, 1) and 6 not in allowed_labels_of_v(name, 1)
@@ -207,7 +206,7 @@ def test_spec_example_labels_1_and_7_are_compatible():
 
 
 def test_spec_example_threshold_clause_for_label_1():
-    # not EQ(u,1) or y[v,3] or not y[v,6]; with y[u,0] = false it reduces to three literals
+
     g = Graph.from_edges(N8, [(0, 1)])
     enc = encode_order(g, K2)
     y = lambda v, i: v * (N8 - 1) + i
@@ -216,11 +215,11 @@ def test_spec_example_threshold_clause_for_label_1():
 
 
 def test_spec_order_example_f_equals_3_gives_threshold_sequence():
-    # f(v) = 3 corresponds to y = 0,0,1,1,1,...,1 for thresholds 1..n
+
     g = Graph.from_edges(4, [])
     enc = encode_order(g, 0)
     with Solver(name="cadical195", bootstrap_with=enc.clauses) as s:
-        assert s.solve(assumptions=[-1, -2, 3])  # y[0,1]=0, y[0,2]=0, y[0,3]=1
+        assert s.solve(assumptions=[-1, -2, 3])
         lab = enc.decode(s.get_model())
         assert lab[0] == 3
 
@@ -230,8 +229,8 @@ def test_edge_clause_counts_per_edge(n, m, k):
     g = random_graph(n, m, seed=n + k)
     empty = Graph.from_edges(n, [])
     base_order = encode_order(empty, k).n_clauses
-    # threshold window: 2n - 2k - 2 clauses per edge (boundary constants removed)
+
     assert encode_order(g, k).n_clauses - base_order == g.m * (2 * n - 2 * k - 2)
-    # exact listing: one clause per ordered forbidden label pair, n (n - 2k - 1) per edge
+
     assert encode_order(g, k, edges="pairs").n_clauses - base_order == g.m * n * (n - 2 * k - 1)
     assert encode_pairwise(g, k).n_clauses - encode_pairwise(empty, k).n_clauses == g.m * n * (n - 2 * k - 1)

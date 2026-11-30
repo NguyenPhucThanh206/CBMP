@@ -1,9 +1,5 @@
 import sys, os, time, itertools, math, subprocess, shutil, tempfile
 
-
-# ----------------------------------------------------------------------------
-# 1. Sinh đồ thị (các họ chuẩn trong paper)
-# ----------------------------------------------------------------------------
 def g_path(n):
     return n, [(i, i + 1) for i in range(n - 1)]
 
@@ -31,14 +27,10 @@ def g_mesh3d(a):
     return a ** 3, E
 
 def g_tree(k, r):
-    """cây k-phân đầy đủ r tầng (gốc ở tầng 0): n = (k^(r+1)-1)/(k-1).
-    treeKxR trong paper: tree2x4 -> 31 đỉnh, tree3x3 -> 40 đỉnh."""
     n = (k ** (r + 1) - 1) // (k - 1)
     return n, [((v - 1) // k, v) for v in range(1, n)]
 
 def g_caterpillar(k):
-    """Giả định (suy từ |V| = k(k+3)/2 trong Table A.1): xương sống k đỉnh,
-    đỉnh xương sống thứ i (i=1..k) có i lá. caterpillar3 -> 9 đỉnh."""
     E, spine = [], list(range(k))
     for i in range(k - 1): E.append((i, i + 1))
     nxt = k
@@ -52,7 +44,6 @@ def g_hypercube(d):
     return n, [(v, v ^ (1 << b)) for v in range(n) for b in range(d) if v < v ^ (1 << b)]
 
 def g_mtx(path):
-    """Đọc Matrix Market (.mtx) -> đồ thị vô hướng, bỏ khuyên & cạnh trùng."""
     E, n, header = set(), 0, True
     with open(path) as f:
         for line in f:
@@ -65,8 +56,8 @@ def g_mtx(path):
     return n, sorted(E)
 
 
-# (tên, hàm tạo, Cb* tối ưu theo Table A.1 / A.2 của paper)
-# Chọn các instance nhỏ (n <= ~60) vì pairwise có O(n^3) mệnh đề.
+
+
 TESTS = [
     ("path20", lambda: g_path(20), 1), ("path25", lambda: g_path(25), 1),
     ("path30", lambda: g_path(30), 1), ("path35", lambda: g_path(35), 1),
@@ -89,8 +80,7 @@ TEST_DICT = {t[0]: t for t in TESTS}
 
 
 def find_mtx(name, folder="matrix"):
-    """Tìm trực tiếp file .mtx trong thư mục được chỉ định (mặc định là 'matrix')."""
-    # Lấy tên gốc của file (ví dụ "hb/jgl009" -> "jgl009.mtx")
+
     base_name = name.split("/")[-1]
     if not base_name.endswith(".mtx"):
         base_name += ".mtx"
@@ -101,11 +91,11 @@ def find_mtx(name, folder="matrix"):
     return None
 
 def load_graph(name):
-    # Nếu là các đồ thị sinh bằng hàm (mesh, cycle, tree...)
+
     if name in TEST_DICT and TEST_DICT[name][1]:
         return TEST_DICT[name][1]()
     
-    # Nếu là ma trận từ file .mtx
+
     p = find_mtx(name)
     if p:
         print(f"   (đọc file {p})")
@@ -114,26 +104,25 @@ def load_graph(name):
     raise SystemExit(f"Không tìm thấy ma trận '{name}' trong thư mục 'matrix'")
 
 
-# ----------------------------------------------------------------------------
-# 2. Encoder SAT
-# ----------------------------------------------------------------------------
+
+
+
 def cyc(a, b, n):
     d = abs(a - b)
     return min(d, n - d)
 
 def encode(n, edges, k, edge_mode="window", symmetry=True):
-    """Trả về (số biến, danh sách mệnh đề)."""
     var = lambda v, p: v * n + p + 1
     cl = []
-    for v in range(n):                                   # C1
+    for v in range(n):
         cl.append([var(v, p) for p in range(n)])
-    for v in range(n):                                   # C2 pairwise
+    for v in range(n):
         for p, q in itertools.combinations(range(n), 2):
             cl.append([-var(v, p), -var(v, q)])
-    for p in range(n):                                   # C3 pairwise
+    for p in range(n):
         for u, v in itertools.combinations(range(n), 2):
             cl.append([-var(u, p), -var(v, p)])
-    for (u, v) in edges:                                 # C4
+    for (u, v) in edges:
         if edge_mode == "binary":
             for p in range(n):
                 for q in range(n):
@@ -142,12 +131,11 @@ def encode(n, edges, k, edge_mode="window", symmetry=True):
         else:
             for p in range(n):
                 cl.append([-var(u, p)] + [var(v, q) for q in range(n) if cyc(p, q, n) <= k])
-    if symmetry:                                         # C5
+    if symmetry:
         cl.append([var(0, 0)])
     return n * n, cl
 
 def decode(model, n):
-    """model: tập literal dương đúng -> phi[v] = vị trí."""
     phi = [None] * n
     for v in range(n):
         for p in range(n):
@@ -165,11 +153,10 @@ def write_dimacs(nv, cl, path):
             f.write(" ".join(map(str, c)) + " 0\n")
 
 
-# ----------------------------------------------------------------------------
-# 3. Gọi SAT solver  (ưu tiên pysat -> solver ngoài -> DPLL mini cho test tí hon)
-# ----------------------------------------------------------------------------
+
+
+
 def sat_solve(nv, cl, time_limit=None):
-    """Trả về (True, set(literal dương)) / (False, None) / (None, None) nếu timeout."""
     try:
         from pysat.solvers import Cadical153
         with Cadical153(bootstrap_with=cl) as s:
@@ -201,7 +188,6 @@ def _run_external(exe, nv, cl, tl):
         return (True, lits) if ("SAT" in txt) else (None, None)
 
 def _mini_dpll(nv, cl, tl):
-    """DPLL + unit propagation tối giản (chỉ để kiểm thử instance rất nhỏ)."""
     sys.setrecursionlimit(10000)
     t0 = time.time()
     class TO(Exception): pass
@@ -240,15 +226,15 @@ def _mini_dpll(nv, cl, tl):
     return (True, {l for l in r if l > 0}) if r is not None else (False, None)
 
 
-# ----------------------------------------------------------------------------
-# 4. Tìm cyclic bandwidth nhỏ nhất
-# ----------------------------------------------------------------------------
+
+
+
 def solve_cbp(n, edges, edge_mode="window", time_limit=None, verbose=True):
     deg = [0] * n
     for u, v in edges: deg[u] += 1; deg[v] += 1
-    lb = max(1, math.ceil(max(deg) / 2))       # LB = ceil(Delta/2)   [Lin 1997]
-    ub = n // 2                                # UB = floor(n/2)
-    for k in range(lb, ub + 1):                # tăng dần: SAT đầu tiên là tối ưu
+    lb = max(1, math.ceil(max(deg) / 2))
+    ub = n // 2
+    for k in range(lb, ub + 1):
         nv, cl = encode(n, edges, k, edge_mode)
         t = time.time()
         sat, model = sat_solve(nv, cl, time_limit)
@@ -265,7 +251,6 @@ def solve_cbp(n, edges, edge_mode="window", time_limit=None, verbose=True):
     return ub, None
 
 def solve_cbp_incremental(n, edges, verbose=True):
-    """Sử dụng Incremental SAT: Khởi tạo solver 1 lần, lặp k giảm dần và thêm mệnh đề cấm."""
     try:
         from pysat.solvers import Cadical153
     except ImportError:
@@ -274,25 +259,25 @@ def solve_cbp_incremental(n, edges, verbose=True):
 
     var = lambda v, p: v * n + p + 1
     
-    # Tính LB, UB
+
     deg = [0] * n
     for u, v in edges: deg[u] += 1; deg[v] += 1
     lb = max(1, math.ceil(max(deg) / 2))
     ub = n // 2
 
     with Cadical153() as solver:
-        # 1. Thêm các mệnh đề cơ sở (chỉ gọi 1 lần)
-        for v in range(n):                                      # C1
+
+        for v in range(n):
             solver.add_clause([var(v, p) for p in range(n)])
-        for v in range(n):                                      # C2
+        for v in range(n):
             for p, q in itertools.combinations(range(n), 2):
                 solver.add_clause([-var(v, p), -var(v, q)])
-        for p in range(n):                                      # C3
+        for p in range(n):
             for u, v in itertools.combinations(range(n), 2):
                 solver.add_clause([-var(u, p), -var(v, p)])
-        solver.add_clause([var(0, 0)])                          # C5
+        solver.add_clause([var(0, 0)])
         
-        # 2. Thiết lập cấm khoảng cách vượt quá UB ban đầu
+
         for u, v in edges:
             for p in range(n):
                 for q in range(n):
@@ -302,9 +287,9 @@ def solve_cbp_incremental(n, edges, verbose=True):
         best_k = None
         best_phi = None
         
-        # 3. Lặp k giảm dần (Top-Down)
+
         for k in range(ub, lb - 1, -1):
-            # Cấm thêm khoảng cách k+1 của bước trước đó
+
             if k < ub:
                 for u, v in edges:
                     for p in range(n):
@@ -322,7 +307,7 @@ def solve_cbp_incremental(n, edges, verbose=True):
                 best_k = k
                 best_phi = decode(set(solver.get_model()), n)
             else:
-                # Ngay khi UNSAT, k tối ưu chính là best_k (của vòng lặp SAT trước đó)
+
                 break
                 
         return best_k, best_phi
@@ -345,7 +330,7 @@ def main():
         print(f"Đã ghi {a[3]}: {nv} biến, {len(cl)} mệnh đề")
     elif a[0] == "bench":
         tl = float(a[1]) if len(a) > 1 else 60
-        mode = a[2] if len(a) > 2 else "iterative"  # "iterative" hoặc "incremental"
+        mode = a[2] if len(a) > 2 else "iterative"
         
         print(f"{'instance':<14}{'n':>5}{'m':>6}{'Cb*':>5}{'SAT':>5}{'time':>9}  ok? ({mode})")
         for name, fn, opt in TESTS:

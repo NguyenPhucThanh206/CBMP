@@ -1,5 +1,3 @@
-"""CP-SAT / Gurobi models must reach the brute-force optimum on small graphs.
-Skipped automatically when ortools / gurobipy (or a working Gurobi licence) are missing."""
 import itertools
 import random
 
@@ -18,7 +16,7 @@ def brute_opt(g):
 def small_graphs():
     rng = random.Random(0)
     out = [Graph.from_edges(6, [(i, (i + 1) % 6) for i in range(6)]),
-           Graph.from_edges(7, [(0, i) for i in range(1, 7)])]          # star: optimum 3
+           Graph.from_edges(7, [(0, i) for i in range(1, 7)])]
     for n, m in [(6, 8), (7, 10), (7, 12)]:
         pairs = list(itertools.combinations(range(n), 2))
         out.append(Graph.from_edges(n, rng.sample(pairs, m)))
@@ -49,8 +47,6 @@ def test_gurobi_matches_brute_force(form):
 
 
 def test_bigm_logic():
-    """Pure-Python check of the big-M system (no solver): for every n, k and difference d
-    = f_u - f_v, some choice of (s0, s1, s2) satisfies all four constraints iff d_n <= k."""
     for n in range(3, 16):
         M = 2 * n
         for k in range(1, n // 2 + 1):

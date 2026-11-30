@@ -44,15 +44,15 @@ def test_canonical_search_matches_plain_brute_force():
 def test_bounds_on_known_graphs():
     assert lower_bound(path_graph(12)) == 1 and lower_bound(cycle_graph(12)) == 1
     for n in range(3, 12):
-        assert lower_bound(complete_graph(n)) == n // 2          # tight for cliques
+        assert lower_bound(complete_graph(n)) == n // 2
         assert density_bound(complete_graph(n)) == -(-(n - 1) // 2)
     assert degree_bound(Graph.from_edges(5, [(0, i) for i in range(1, 5)])) == 2
     assert lower_bound(Graph.from_edges(4, [])) == 0
 
 
 def test_ball_bound_beats_degree_bound_on_meshes():
-    # interior vertices of a mesh have degree 4 (degree bound 2) but 13 vertices within distance 2
-    for a_, opt in ((4, 4), (5, 5), (6, 6)):  # optima found by SAT in the benchmark (results.csv)
+
+    for a_, opt in ((4, 4), (5, 5), (6, 6)):
         g = mesh2d(a_, a_)
         assert degree_bound(g) == 2 and 3 <= ball_bound(g) <= opt
     assert ball_bound(mesh2d(5, 5)) == 4
@@ -67,9 +67,9 @@ def test_subgraph_bound_improves_on_degree_for_3x3_mesh():
 def test_embedding_examples():
     assert embeds_into_cycle_power(path_graph(8), 8, 1)
     assert embeds_into_cycle_power(cycle_graph(8), 8, 1)
-    assert not embeds_into_cycle_power(complete_graph(4), 8, 2)   # 4 positions pairwise within 2 do not exist on C8
+    assert not embeds_into_cycle_power(complete_graph(4), 8, 2)
     assert embeds_into_cycle_power(complete_graph(4), 8, 3)
-    assert not embeds_into_cycle_power(complete_graph(5), 4, 2)   # more vertices than positions
+    assert not embeds_into_cycle_power(complete_graph(5), 4, 2)
     m = find_embedding(cycle_graph(6), 6, 1)
     assert m is not None and len(set(m.values())) == 6
     assert all(cyc_dist(m[u], m[v], 6) <= 1 for u, v in cycle_graph(6).edges)

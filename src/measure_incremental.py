@@ -1,20 +1,3 @@
-"""Compare the bottom-up iterative minimizer with the top-down incremental one.
-
-  python src/measure_incremental.py --out results --reps 3 --limit 60
-  python src/measure_incremental.py --out results --quick      # tiny smoke test
-
-Every run is one (graph, method, symmetry, mode, rep) cell in its own forked process,
-killed at --limit seconds so a hard instance cannot stall the measurement. Rows are
-appended to results/incremental.csv as they finish, so the run resumes after an
-interruption. results/incremental_summary.csv holds the per-cell medians, the IQR and the
-speedup against the iterative baseline; results/incremental_meta.json records the commit,
-the CPU and the solver versions.
-
-Incremental rows always use the exact-label ("pairs") edge clauses, because the
-threshold-window clauses of Section 5.2 are not nested as k decreases. Only the pairwise
-and order_pairs baselines are therefore directly comparable with them; order_window is
-measured as an iterative reference point.
-"""
 import argparse
 import csv
 import json
@@ -27,9 +10,9 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.cyclic import cyclic_bandwidth, is_labeling  # noqa: E402
-from src.graph import hypercube, mesh2d, mesh3d, random_graph  # noqa: E402
-from src.solve import STAT_KEYS, minimize, minimize_incremental  # noqa: E402
+from src.cyclic import cyclic_bandwidth, is_labeling
+from src.graph import hypercube, mesh2d, mesh3d, random_graph
+from src.solve import STAT_KEYS, minimize, minimize_incremental
 
 FIELDS = ["graph", "n", "m", "method", "encoding", "edges", "symmetry", "mode", "rep",
           "k", "status", "n_vars", "n_clauses", "t_encode", "t_solve", "t_total",
@@ -39,7 +22,7 @@ SUMMARY_FIELDS = ["graph", "method", "symmetry", "mode", "runs", "sat_runs", "k"
                   "median_t", "iqr_t", "min_t", "max_t", "median_conflicts", "median_decisions",
                   "speedup"]
 
-CONFIGS = [  # label, encoder, encoder options, modes that are fair for this encoder
+CONFIGS = [
     ("pairwise", "pairwise", {}, ("iterative", "incremental")),
     ("order_pairs", "order", {"edges": "pairs"}, ("iterative", "incremental")),
     ("order_window", "order", {}, ("iterative",)),
@@ -75,7 +58,7 @@ def _run(graph, encoding, opts, symmetry, mode):
 def _worker(q, graph, encoding, opts, symmetry, mode):
     try:
         q.put(("ok", _run(graph, encoding, opts, symmetry, mode)))
-    except Exception as e:  # reported as an ERROR row
+    except Exception as e:
         q.put(("error", f"{type(e).__name__}: {e}"))
 
 

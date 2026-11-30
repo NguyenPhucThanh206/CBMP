@@ -1,7 +1,3 @@
-"""Audit results.csv and write the summary and CNF-size tables.
-
-  python src/summarize.py --results results
-"""
 import argparse
 import os
 import sys
@@ -10,10 +6,10 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.instances import KNOWN, read_known_optima  # noqa: E402  (KNOWN = default table path)
+from src.instances import KNOWN, read_known_optima
 
-# closed forms for the generated families; the transcribed paper values live in
-# benchmarks/known_optima.csv and are checked in known_optima_report()
+
+
 FORMULA = {"path": lambda n: 1, "cycle": lambda n: 1, "complete": lambda n: n // 2}
 
 
@@ -44,10 +40,6 @@ def audit(df):
 
 
 def known_optima_report(opt, path=KNOWN):
-    """Check every transcribed paper value (benchmarks/known_optima.csv) against the runs.
-
-    Graphs of the table that were not run are skipped, not failed; size mismatches and
-    disagreeing optima are reported."""
     known = read_known_optima(path)
     checked, rows, problems = 0, [], []
     for name, ref in sorted(known.items()):
@@ -94,7 +86,7 @@ def main(argv=None):
     ap.add_argument("--results", default="results")
     args = ap.parse_args(argv)
     df = pd.read_csv(os.path.join(args.results, "results.csv"))
-    for col in ("peak_mb", "conflicts", "decisions"):   # older CSVs predate these columns
+    for col in ("peak_mb", "conflicts", "decisions"):
         if col not in df.columns:
             df[col] = pd.NA
     problems = audit(df)
@@ -103,8 +95,8 @@ def main(argv=None):
     problems += known_problems
     known_rows.to_csv(os.path.join(args.results, "known_optima_audit.csv"), index=False)
 
-    # the Harwell-Boeing run lives in results/scale/; only proven rows can contradict the
-    # table, a TIMEOUT upper bound above Cb* proves nothing
+
+
     scale_path = os.path.join(args.results, "scale", "results.csv")
     scale_checked = 0
     if os.path.exists(scale_path):
@@ -129,7 +121,7 @@ def main(argv=None):
     wide = wide.reset_index().sort_values(["family", "n"])
     wide.to_csv(os.path.join(args.results, "summary.csv"), index=False)
 
-    # CNF sizes of every method at the agreed optimum k, built directly (no solving needed)
+
     from src.benchmark import METHODS, instances
     from src.encodings import ENCODERS
     graphs = {name: g for name, _, g in instances()}

@@ -1,21 +1,3 @@
-"""Four paradigms on the same graphs: SAT, CP-SAT, MIP (CBC) and a NILS local search.
-
-  python src/compare.py                        # 24 graphs x 4 paradigms x 3 repeats
-  python src/compare.py --graphs quick --reps 1 --limit 10
-  python src/compare.py --write-doc docs/COMPARE.md
-
-Each run is forked and killed at --limit, so a hung solver cannot stall the sweep. Output:
-
-  results/compare.csv            paradigm, graph, n, m, k, status, t_total, repeat, valid, seed
-  results/compare_meta.json      machine, versions, limit, size limits, cross-check audit
-  results/compare_summary.csv    per paradigm and family: solved/optimal counts, medians
-  results/compare_figures/*.png  time by paradigm for every graph family
-  docs/COMPARE.md                tables and notes generated from compare.csv
-
-Status values: OPTIMAL (proven minimum), FEASIBLE (labeling found, not proven), TIMEOUT
-(limit hit, no labeling), SKIPPED (MIP above its size limit), ERROR. A TIMEOUT never
-becomes a k: nothing is inferred from a missing row value.
-"""
 import argparse
 import csv
 import json
@@ -30,18 +12,17 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.baselines import MIP_MAX_N, PARADIGMS, solve_cpsat, solve_local_search, solve_mip  # noqa: E402
-from src.benchmark import instances  # noqa: E402
-from src.cyclic import cyclic_bandwidth, is_labeling  # noqa: E402
+from src.baselines import MIP_MAX_N, PARADIGMS, solve_cpsat, solve_local_search, solve_mip  
+from src.benchmark import instances
+from src.cyclic import cyclic_bandwidth, is_labeling
 
 FIELDS = ["paradigm", "graph", "n", "m", "k", "status", "t_total", "repeat", "valid", "seed"]
 SAT_SOLVER = "cadical195"
-SAT_SYMMETRY = "fix1"          # the order-window configuration chosen by Phase 3
+SAT_SYMMETRY = "fix1"      
 REPS = 3
 
 
 def run_sat(graph, limit=30.0, seed=0):
-    """Order-window SAT, bottom-up in k, stopped at the deadline between two k values."""
     from src.solve import solve_decision
 
     from src.solve import lower_bound
@@ -91,7 +72,6 @@ def _worker(q, graph, paradigm, limit, seed):
 
 
 def run_one(graph, name, paradigm, limit, seed, repeat):
-    """Forked run; always returns one row."""
     ctx = mp.get_context("fork")
     q = ctx.Queue()
     p = ctx.Process(target=_worker, args=(q, graph, paradigm, limit, seed))
@@ -178,11 +158,6 @@ def _median(values):
 
 
 def per_graph(rows, families, limit):
-    """(paradigm, graph) -> median time (censored), statuses, k, family, n.
-
-    SKIPPED rows are left out: a paradigm that was never run on a graph (MIP above its
-    size limit) must not appear as if it had spent the whole time limit there.
-    """
     cells = {}
     for r in rows:
         if r["graph"] not in families or r["status"] == "SKIPPED":
@@ -248,7 +223,6 @@ def summary(rows, limit, paradigms=PARADIGMS):
 
 
 def agreement(rows):
-    """Graphs where the exact paradigms disagree about k, or a heuristic beats them."""
     by_graph = {}
     for r in rows:
         if not r["k"]:
@@ -342,7 +316,7 @@ def write_figures(rows, outdir="results/compare_figures", limit=30.0):
         ax.bar(xs, vals, width, label=paradigm)
     ax.set_yscale("log")
     if ax.get_ylim()[1] > 0:
-        ax.set_ylim(top=ax.get_ylim()[1] * 3.0)   # headroom: censored bars reach the limit
+        ax.set_ylim(top=ax.get_ylim()[1] * 3.0)
     ax.set_xticks(np.arange(len(fams)) + width * (len(paradigms) - 1) / 2)
     ax.set_xticklabels(fams, rotation=30, ha="right")
     ax.set_ylabel("median total time per graph (s, censored at limit)")
@@ -388,7 +362,6 @@ def _fmt(x, digits=3):
 
 
 def write_doc(rows, meta, path="docs/COMPARE.md", limit=30.0):
-    """Markdown report whose numbers all come from compare.csv / compare_summary.csv."""
     summ = summary(rows, limit)
     cells = per_graph(rows, {name: family for name, family, _ in instances()}, limit)
     paradigms = [p for p in PARADIGMS if any(pf == p for pf, _ in cells)]
@@ -508,7 +481,7 @@ def write_doc(rows, meta, path="docs/COMPARE.md", limit=30.0):
             add(f"| {g} | {n} | " + " | ".join(vals) + " |")
         add("")
 
-    # ---- data-driven statements ------------------------------------------------
+
     opt_k = {}
     for (p, g), c in cells.items():
         if p == "sat" and c["k"] and c["status"][-1] == "OPTIMAL":
@@ -527,7 +500,7 @@ def write_doc(rows, meta, path="docs/COMPARE.md", limit=30.0):
         winners.setdefault(p, []).append(fam)
     cpsat_fail = sorted(g for (p, g), c in cells.items()
                         if p == "cpsat" and c["status"][-1] != "OPTIMAL")
-    # worst repeat of the heuristic, so "matches k*" is not an artefact of a lucky seed
+
     ls_k = {g: max(c["k"]) for (p, g), c in cells.items() if p == "local_search" and c["k"]}
     ls_eq = sorted(g for g, k in ls_k.items() if g in opt_k and k == opt_k[g])
     ls_worse = sorted(((k - opt_k[g], g, k, opt_k[g]) for g, k in ls_k.items()

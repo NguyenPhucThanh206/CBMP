@@ -1,9 +1,3 @@
-"""Symmetry breaking (fix1, fix1+reflect) and the top-down incremental minimizer.
-
-The symmetry tests compare solution *orbits*, not raw solution sets: fixing a vertex to
-label 1 keeps one representative per rotation orbit, so after canonicalizing both sides
-(over rotations, plus reflections for fix1+reflect) the sets must agree with brute force.
-"""
 import itertools
 import random
 
@@ -23,14 +17,11 @@ def rotate(perm, c):
 
 
 def mirror(perm, n=None):
-    """The reflection a -> ((n + 1 - a) mod n) + 1, which fixes label 1."""
     n = len(perm) if n is None else n
     return tuple((n + 1 - p) % n + 1 for p in perm)
 
 
 def canonical(perm, reflections=False):
-    """Lexicographically smallest image of `perm` under the rotation group, or under the
-    dihedral group when `reflections` is set."""
     images = [rotate(perm, c) for c in range(len(perm))]
     if reflections:
         images += [rotate(mirror(perm), c) for c in range(len(perm))]
@@ -53,8 +44,6 @@ def test_mirror_fixes_label_1_and_is_an_isometry():
 @pytest.mark.parametrize("symmetry,reflections", [("fix1", False), ("fix1+reflect", True)])
 @pytest.mark.parametrize("n", [3, 4, 5])
 def test_symmetry_keeps_one_representative_per_orbit(n, symmetry, reflections):
-    """Every graph on n <= 5 vertices, every k: the canonical solution set of the broken
-    CNF equals the canonical set of all labelings with CB <= k."""
     pairs = list(itertools.combinations(range(n), 2))
     for mask in range(1 << len(pairs)):
         g = Graph.from_edges(n, [p for i, p in enumerate(pairs) if mask >> i & 1])
@@ -66,7 +55,7 @@ def test_symmetry_keeps_one_representative_per_orbit(n, symmetry, reflections):
 
 
 def test_fix1_puts_a_maximum_degree_vertex_at_label_1():
-    g = Graph.from_edges(6, [(0, 1), (0, 2), (0, 3), (1, 2), (4, 5)])  # vertex 0 has degree 3
+    g = Graph.from_edges(6, [(0, 1), (0, 2), (0, 3), (1, 2), (4, 5)])
     for name in ("pairwise", "order"):
         res = solve_decision(g, 2, name, symmetry="fix1")
         assert res.status == "SAT" and res.valid and res.labeling[0] == 1
@@ -78,7 +67,7 @@ def test_default_symmetry_adds_nothing():
         base = ENCODERS[name](g, 2).n_clauses
         assert ENCODERS[name](g, 2, symmetry="none").n_clauses == base
         assert ENCODERS[name](g, 2, symmetry="fix1").n_clauses == base + 1
-        # one clause for f(v0) = 1, plus at most one reflection clause
+
         assert ENCODERS[name](g, 2, symmetry="fix1+reflect").n_clauses in (base + 1, base + 2)
 
 
@@ -102,7 +91,7 @@ def test_incremental_matches_iterative_for_every_config(n):
                 inc = minimize_incremental(g, name, "cadical195", symmetry, **opt)
                 assert inc.k == k_ref, (name, opt, symmetry, g.edges)
                 assert inc.valid and cyclic_bandwidth(g, inc.labeling) == k_ref
-                # the descent tests n//2, n//2 - 1, ... and stops right after the first UNSAT
+
                 tested = list(range(n // 2, inc.k - 1, -1))
                 if inc.k > 0:
                     tested.append(inc.k - 1)
@@ -118,5 +107,5 @@ def test_incremental_reports_encode_and_solve_time_separately():
     inc = minimize_incremental(g, "pairwise", "cadical195", "fix1")
     assert inc.t_encode > 0 and inc.t_solve > 0
     assert inc.t_total == pytest.approx(inc.t_encode + inc.t_solve)
-    # one step per k from n//2 down to k*, plus the UNSAT step at k* - 1
+
     assert len(inc.steps) == g.n // 2 - inc.k + (2 if inc.k > 0 else 1)

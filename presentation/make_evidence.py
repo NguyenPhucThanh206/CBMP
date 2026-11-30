@@ -1,14 +1,4 @@
-#!/usr/bin/env python3
-"""Sinh presentation/evidence_summary.json tu bang so do da luu.
 
-Moi con so tren slide duoc tinh lai tu CSV (khong go tay) va doi chieu voi
-gia tri ma slide dang ghi. Chay lai sau khi cap nhat results:
-
-    python3 presentation/make_evidence.py            # ghi JSON + bao mismatch
-    python3 presentation/make_evidence.py --check    # chi kiem tra, exit 1 neu lech
-
-Khong chay benchmark, khong doc .pptx; chi doc CSV va meta.json.
-"""
 from __future__ import annotations
 
 import argparse
@@ -80,12 +70,12 @@ def main() -> int:
             }
         )
 
-    # --- slide 3: dinh nghia khoang cach vong -------------------------------
+
     n, a, b = 8, 1, 7
     dn = min(abs(a - b), n - abs(a - b))
     claim(3, "d8(1,7) = 2", dn, 2, "dinh nghia d_n (src/cyclic.py)", "min(|1-7|, 8-|1-7|)")
 
-    # --- slide 11: so lan giai F_k theo solver ------------------------------
+
     R = data["results"]
     by_solver = collections.Counter(r["solver"] for r in R)
     claim(11, "CaDiCaL: 157 lan giai F_k", by_solver.get("cadical195", 0), 157,
@@ -96,14 +86,14 @@ def main() -> int:
     claim(11, "Kissat: chua co dong benchmark", kissat, 0,
           "results/results.csv", "dem dong co 'kissat' trong cot solver")
 
-    # --- slide 14: giao thuc do ---------------------------------------------
+
     for rel in META:
         p = ROOT / rel
         if not p.exists():
             continue
         with open(p, encoding="utf-8-sig") as f:
             lines = [ln for ln in f.read().splitlines() if ln.strip()]
-        meta = json.loads(lines[-1])  # file co the chua nhieu dong JSON
+        meta = json.loads(lines[-1])
         claims.append(
             {
                 "slide": 14,
@@ -116,7 +106,7 @@ def main() -> int:
             }
         )
 
-    # --- slide 15/16: kich thuoc CNF ---------------------------------------
+
     S = data["sizes"]
     graphs = sorted({r["graph"] for r in S})
     claim(15, "24 do thi trong sizes.csv", len(graphs), 24, "results/sizes.csv", "so graph duy nhat")
@@ -144,7 +134,7 @@ def main() -> int:
         }
     )
 
-    # --- slide 17: timeout cua pairwise ------------------------------------
+
     cad = [r for r in R if r["solver"] == "cadical195"]
     pw_to = sorted({r["graph"] for r in cad if r["method"] == "pairwise" and is_timeout(r["status"])})
     claim(17, "pairwise timeout tai luoi 6x6, luoi 3D va Q5", pw_to,
@@ -167,7 +157,7 @@ def main() -> int:
         }
     )
 
-    # --- slide 19: cactus, so instance hoan tat ----------------------------
+
     done = {}
     for solver in ("cadical195", "glucose4"):
         for method in ("pairwise", "order", "order_pairs"):
@@ -191,7 +181,7 @@ def main() -> int:
         }
     )
 
-    # --- slide 20: ablation + p-value --------------------------------------
+
     ST = data["stats"]
     conf = [r for r in ST if r["stage"] == "confirmation"]
     holm = sorted({float(r["p_holm"]) for r in conf if r["p_holm"]})
@@ -228,7 +218,7 @@ def main() -> int:
           ab_status["pairwise_window_sym"].get("TIMEOUT", 0), 1,
           "results_ablation/results.csv", "status TIMEOUT cua method pairwise_window_sym")
 
-    # --- slide 21: incremental ---------------------------------------------
+
     INC = data["incremental"]
     h5 = [r for r in INC if r["graph"] == "hypercube_5" and r["method"] == "order_pairs"]
     base = next((r for r in h5 if r["symmetry"] == "fix1" and r["mode"] == "iterative"), None)
@@ -253,7 +243,7 @@ def main() -> int:
         }
     )
 
-    # --- slide 22/23: SAT vs CP-SAT vs Gurobi tren bo tu sinh --------------
+
     CP = data["cp_syn"]
     cp_status = {m: counts([r for r in CP if r["method"] == m])
                  for m in sorted({r["method"] for r in CP})}
@@ -275,7 +265,7 @@ def main() -> int:
           len({r["graph"] for r in sat_syn if r["status"] == "SAT"}), 24,
           "results_ablation/results.csv", "status SAT cua method order")
 
-    # --- slide 24: Harwell-Boeing ------------------------------------------
+
     HB, CH = data["hb"], data["cp_hb"]
     hb_graphs = sorted({r["graph"] for r in HB})
     claim(14, "13 ma tran Harwell-Boeing", len(hb_graphs), 13, "results_hb/results.csv",
@@ -305,7 +295,7 @@ def main() -> int:
           {"lower": 14, "upper": 18}, "results_cp_hb/results.csv",
           "bound = can duoi (UNSAT), k = nghiem kha thi (FEASIBLE)")
 
-    # --- ket qua ------------------------------------------------------------
+
     matched = [c for c in claims if c["match"] is True]
     failed = [c for c in claims if c["match"] is False]
     summary = {

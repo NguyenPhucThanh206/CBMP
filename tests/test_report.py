@@ -1,8 +1,3 @@
-"""The report pipeline and its number audit (docs/REPORT.md must not silently rot).
-
-The report is built from a copy of results/ into a temp directory, so the test exercises
-the real CSVs without touching the repository's own artifacts.
-"""
 import shutil
 from pathlib import Path
 
@@ -57,4 +52,4 @@ def test_audit_rejects_a_number_without_a_claim(tmp_path):
     rows = pd.read_csv(out, dtype={"token": str}).set_index("token")
     assert rows.loc["7", "status"] == "ok"
     assert list(rows.loc[["12345", "999"], "status"]) == ["no claim", "no claim"]
-    assert "42" not in rows.index          # section 7 is not audited
+    assert "42" not in rows.index

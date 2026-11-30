@@ -1,19 +1,3 @@
-"""Ablation over the encoding choices: which part of the CNF makes a method fast?
-
-  python src/experiments.py --emit-design                    # write experiments/design.csv
-  python src/experiments.py --stage screening --limit 30      # 12 graphs x design x reps
-  python src/experiments.py --stage screening --select         # keep the 3 best configs
-  python src/experiments.py --stage confirmation --limit 60    # 24 graphs x selected + baseline
-
-The design changes one factor at a time (edge form, permutation/AMO encoding, symmetry
-breaking, k-search) so a timing difference can be attributed to a single choice instead of
-the three-at-once comparison in results/results.csv.
-
-Every run is one (stage, config, graph, repeat) cell, forked and killed at --limit seconds.
-The CSV gets one row per decision problem (as in results/results.csv) plus config_id,
-repeat, conflicts and decisions; rows are appended as they finish, so an interrupted run
-resumes from the file. Nothing here writes results/results.csv.
-"""
 import argparse
 import csv
 import json
@@ -27,9 +11,9 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.benchmark import instances  # noqa: E402
-from src.cyclic import cyclic_bandwidth, is_labeling  # noqa: E402
-from src.solve import minimize, minimize_incremental  # noqa: E402
+from src.benchmark import instances
+from src.cyclic import cyclic_bandwidth, is_labeling
+from src.solve import minimize, minimize_incremental
 
 SOLVER = "cadical195"
 REPS = 3
@@ -37,8 +21,6 @@ DESIGN = "experiments/design.csv"
 OUT = "results/ablation"
 BASELINE = "pw_pairwise_none_linear"
 
-# 12 representative graphs, one or two per family and spanning the sizes that still fit in
-# the screening budget; the confirmation stage uses all 24 instances of benchmark.py.
 SCREENING = ["path_10", "cycle_12", "complete_8", "mesh2d_3x3", "mesh2d_4x4", "mesh2d_5x5",
              "hypercube_3", "hypercube_4", "kary_2_4", "caterpillar_6_2", "random_10_18",
              "random_16_40"]
@@ -50,13 +32,6 @@ FIELDS = ["stage", "config_id", "graph", "family", "n", "m", "max_deg", "method"
 
 
 def design_configs():
-    """Valid factor combinations of the screening design.
-
-    pairwise: the permutation constraint is four AMO encodings, everything else fixed.
-    order: the edge form is window (Section 5.2) or pairs (Section 5.1) with the
-    seqcounter cardinality; window clauses are not nested as k decreases, so window is
-    only run with the linear k-search.
-    """
     out = []
     for amo in ("pairwise", "seqcounter", "bitwise", "ladder", "commander", "product"):
         for symmetry in ("none", "fix1"):
@@ -98,7 +73,6 @@ def read_design(path=DESIGN):
 
 
 def _measure(graph, name, family, cfg):
-    """Run one configuration on one graph; returns one row per decision problem."""
     base = {"graph": name, "family": family, "n": graph.n, "m": graph.m,
             "max_deg": graph.max_degree(), "method": cfg["encoding"], "solver": SOLVER}
     if cfg["ksearch"] == "incremental":
@@ -132,12 +106,11 @@ def _measure(graph, name, family, cfg):
 def _worker(q, graph, name, family, cfg):
     try:
         q.put(("ok", _measure(graph, name, family, cfg)))
-    except Exception as e:  # reported as an ERROR row
+    except Exception as e:
         q.put(("error", f"{type(e).__name__}: {e}"))
 
 
 def run_cell(graph, name, family, cfg, limit):
-    """Forked run of one cell; rows on success, a single TIMEOUT/ERROR row otherwise."""
     ctx = mp.get_context("fork")
     q = ctx.Queue()
     p = ctx.Process(target=_worker, args=(q, graph, name, family, cfg))
@@ -169,11 +142,9 @@ def load_rows(path):
 
 
 def run_stage(stage, configs, graphs, limit, reps=REPS, out=OUT):
-    """Append every missing (stage, config, graph, repeat) cell to results.csv."""
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "results.csv")
     rows = load_rows(path)
-    # a timeout is a measurement too: resuming must not re-spend the time limit on it
     done = {(r["stage"], r["config_id"], r["graph"], int(r["repeat"])) for r in rows}
     new_file = not os.path.exists(path)
     by_name = {name: (family, g) for name, family, g in instances()}
@@ -205,7 +176,6 @@ def run_stage(stage, configs, graphs, limit, reps=REPS, out=OUT):
 
 
 def _cell_times(rows, stage):
-    """(config, graph) -> list of total run times and completion flags, one per repeat."""
     cells = {}
     for r in rows:
         if r["stage"] != stage:
@@ -231,7 +201,6 @@ def _median(values):
 
 
 def select_top(rows, stage="screening", limit=30.0, n=3, out=OUT):
-    """Rank the design by censored-median time relative to the pairwise baseline."""
     cells = _cell_times(rows, stage)
     graphs = sorted({g for _, g in cells})
     per_graph = {}

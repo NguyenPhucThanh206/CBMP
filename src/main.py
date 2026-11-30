@@ -1,18 +1,12 @@
-"""Command line: solve F_k for a graph, or minimize the cyclic bandwidth.
-
-  python src/main.py graph.txt --k 2 --encoding order
-  python src/main.py graph.txt --minimize --encoding pairwise
-  python src/main.py --family cycle 8 --minimize
-"""
 import argparse
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.cyclic import cyclic_bandwidth  # noqa: E402
-from src.graph import FAMILIES, read_graph  # noqa: E402
-from src.solve import minimize, solve_decision  # noqa: E402
+from src.cyclic import cyclic_bandwidth
+from src.graph import FAMILIES, read_graph
+from src.solve import minimize, solve_decision
 
 
 def main(argv=None):

@@ -22,7 +22,6 @@ def brute(graph, k, fix0=False):
 
 
 def sat_labelings(graph, k, **opts):
-    """All labelings (tuples f(0..n-1)) allowed by the CNF; amo='pairwise' means no aux vars."""
     n = graph.n
     enc = encode_pairwise(graph, k, **opts)
     found = set()
@@ -64,7 +63,6 @@ def test_solution_sets_match_brute_force(opts, fix0):
 
 
 def test_spec_example_n8_k2_window():
-    """Section 4 of SPEC: u has label 1, v can take exactly {2,3,7,8}."""
     n = 8
     g = Graph.from_edges(n, [(0, 1)])
     for opts in ({"edges": "pairs"}, {"edges": "window"}):
@@ -87,7 +85,7 @@ def test_clause_counts():
             assert encode_pairwise(g, k).n_clauses == base + g.m * n * (n - 2 * k - 1)
             assert encode_pairwise(g, k, edges="window").n_clauses == base + g.m * n
             assert encode_pairwise(g, k, edges="window", sym=True).n_clauses == base + g.m * n + 1
-        # k >= n // 2: no edge clauses at all
+
         assert encode_pairwise(g, n // 2, edges="window").n_clauses == base
 
 

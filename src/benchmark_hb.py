@@ -9,22 +9,20 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import src.benchmark as B  # noqa: E402
-from src.graph import read_graph  # noqa: E402
-from src.solve import lower_bound  # noqa: E402
+import src.benchmark as B
+from src.graph import read_graph
+from src.solve import lower_bound
 
-# name -> (encoder, options); added at run time so benchmark.py stays untouched
 B.METHODS.update({
     "pairwise_window": ("pairwise", {"edges": "window"}),
     "pairwise_window_sym": ("pairwise", {"edges": "window", "sym": True}),
-    "pairwise_window_seq": ("pairwise", {"edges": "window", "amo": "seqcounter"}),   # AMO ablation
+    "pairwise_window_seq": ("pairwise", {"edges": "window", "amo": "seqcounter"}),  
     "pairwise_window_ladder": ("pairwise", {"edges": "window", "amo": "ladder"}),
 })
 DEFAULT_METHODS = ["pairwise_window", "pairwise_window_sym", "order"]
 
 
 def run_job(graph, k, method, solver, limit):
-    """Same as B.run_job but portable: 'fork' on Linux/macOS, 'spawn' on Windows."""
     encoding, opts = B.METHODS[method]
     ctx = mp.get_context("fork" if "fork" in mp.get_all_start_methods() else "spawn")
     q = ctx.Queue()
@@ -55,7 +53,6 @@ def run_job(graph, k, method, solver, limit):
 
 
 def hb_instances(matrix_dir, max_n):
-    """All .mtx files below matrix_dir (they may sit inside folders named like the matrix)."""
     found = {}
     for dp, _, files in os.walk(matrix_dir):
         for f in files:

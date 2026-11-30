@@ -1,12 +1,3 @@
-"""Initial CBMP benchmark: minimize the cyclic bandwidth of small graphs from several
-families with every encoding, one row per decision problem F_k.
-
-  python src/benchmark.py --out results            # run (resumes if results.csv exists)
-  python src/benchmark.py --out results --quick    # tiny smoke test
-
-Each decision problem runs in its own forked process so a hard instance can be killed
-at the time limit. Rows are appended to the CSV as soon as they finish.
-"""
 import argparse
 import csv
 import json
@@ -18,25 +9,22 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.cyclic import cyclic_bandwidth  # noqa: E402
-from src.instances import instances  # noqa: E402  (registry; re-exported for other modules)
-from src.solve import lower_bound, solve_decision  # noqa: E402
+from src.cyclic import cyclic_bandwidth 
+from src.instances import instances  
+from src.solve import lower_bound, solve_decision  
 
-# peak_mb/conflicts/decisions were appended after the first results.csv was written; that
-# file keeps its old header and readers fill the missing cells with "".
 FIELDS = ["graph", "family", "n", "m", "max_deg", "method", "solver", "k", "status",
           "n_vars", "n_clauses", "t_encode", "t_solve", "t_total", "cb", "valid", "labeling",
           "peak_mb", "conflicts", "decisions"]
 
-METHODS = {  # name -> (encoder, options)
+METHODS = {
     "pairwise": ("pairwise", {}),
-    "order": ("order", {}),                      # threshold-window edge clauses
-    "order_pairs": ("order", {"edges": "pairs"}),  # one clause per forbidden label pair
+    "order": ("order", {}),                     
+    "order_pairs": ("order", {"edges": "pairs"}),  
 }
 
 
 def peak_mb():
-    """Peak resident set size of this process in MiB (ru_maxrss is in KiB on Linux)."""
     try:
         import resource
         return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 1)
@@ -48,7 +36,7 @@ def _worker(q, graph, k, encoding, opts, solver):
     try:
         r = solve_decision(graph, k, encoding, solver, use_timer=True, **opts)
         q.put(("ok", r, peak_mb()))
-    except Exception as e:  # reported as an error row
+    except Exception as e: 
         q.put(("error", f"{type(e).__name__}: {e}"))
 
 
@@ -86,7 +74,6 @@ def run_job(graph, k, method, solver, limit):
 
 
 def load_rows(path):
-    """Rows of an existing CSV; columns missing from an older header read as ""."""
     if not os.path.exists(path):
         return []
     with open(path, newline="") as f:
@@ -94,7 +81,6 @@ def load_rows(path):
 
 
 def csv_header(path, fields=FIELDS):
-    """Header of an existing file (older files lack the newest columns), else `fields`."""
     if os.path.exists(path):
         with open(path, newline="") as f:
             first = next(csv.reader(f), None)

@@ -1,16 +1,10 @@
-"""Run and summarize AMO/ALO alternatives requested in the course brief.
-
-Run with ``python src/cardinality_experiments.py``. Results are isolated in
-``results/cardinality/`` and the report artifacts are written to
-``docs/CARDINALITY.md`` and ``results/tables/tab_cardinality.tex``.
-"""
 import csv
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.experiments import design_configs, run_stage  # noqa: E402
+from src.experiments import design_configs, run_stage
 
 OUT = "results/cardinality"
 DOC = "docs/CARDINALITY.md"

@@ -1,17 +1,3 @@
-"""Turn results/ablation/results.csv into statistics, figures and the ablation report.
-
-  python src/stats.py
-  python src/stats.py --write-doc docs/ABLATION.md
-
-stats.csv holds, for every stage and configuration: the median and IQR of the total run
-time over graphs, the geometric-mean time ratio against the pairwise baseline, the number
-of completed runs, a paired Wilcoxon signed-rank test against the baseline (one pair per
-graph, medians over repeats), its Holm-corrected p-value, Cliff's delta and the Friedman
-test across all configurations of the stage with the average ranks it implies.
-
-Times of runs that hit the time limit are censored at that limit, so a configuration that
-times out is never reported as fast.
-"""
 import argparse
 import csv
 import json
@@ -22,9 +8,9 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 FIGDIR = "results/ablation/figures"
-# Times below this are a few milliseconds of encode/solve on trivial graphs, where the
-# difference between two configurations is noise and startup cost rather than the encoding.
-# Tests and ranks therefore only use graphs where at least one side is above it.
+
+
+
 RESOLUTION = 0.05
 STAT_FIELDS = ["stage", "config_id", "encoding", "options", "symmetry", "ksearch", "n_graphs",
                "runs", "complete_runs", "solved", "median_t", "q1_t", "q3_t", "iqr_t",
@@ -41,15 +27,14 @@ def _f(value, default=0.0):
 
 
 def load_runs(path="results/ablation/results.csv"):
-    """(stage, config_id, graph, repeat) -> total time, status and k of one run."""
     cells = {}
     with open(path, newline="") as fh:
         for r in csv.DictReader(fh):
             key = (r["stage"], r["config_id"], r["graph"], int(r["repeat"]))
             cell = cells.setdefault(key, {"t": 0.0, "status": "SAT", "k": "", "n": _f(r["n"])})
             cell["t"] += _f(r["t_total"])
-            # the rows of one run are written in increasing k: the last one is the answer,
-            # and the UNSAT rows before k* belong to a successful linear search
+
+
             cell["status"] = r["status"]
             if r["k"]:
                 cell["k"] = r["k"]
@@ -73,7 +58,6 @@ def _quantile(values, q):
 
 
 def per_graph(cells, stage, limit):
-    """{(config, graph): {"median", "q1", "q3", "complete"}} with censored times."""
     by_rep = {}
     for (stg, config, graph, _), cell in cells.items():
         if stg != stage:
@@ -93,7 +77,6 @@ def per_graph(cells, stage, limit):
 
 
 def cliffs_delta(xs, ys):
-    """P(X < Y) - P(X > Y) over all pairs; in [-1, 1], negative means X is faster."""
     if not xs or not ys:
         return float("nan")
     gt = sum(1 for a in xs for b in ys if a > b)
@@ -102,7 +85,6 @@ def cliffs_delta(xs, ys):
 
 
 def holm(pvalues):
-    """Holm-Bonferroni adjust a list of p-values (None entries pass through)."""
     idx = [(p, i) for i, p in enumerate(pvalues) if p is not None and not math.isnan(p)]
     adj = [None] * len(pvalues)
     running = 0.0
@@ -152,7 +134,7 @@ def analyse(rows_path="results/ablation/results.csv", meta_path="results/ablatio
         pg = per_graph(cells, stage, limit)
         base_id = meta.get("baseline", "pw_pairwise_none_linear")
         base = {g: pg[(base_id, g)]["median"] for g in graphs if (base_id, g) in pg}
-        if not base:  # baseline id not in this stage's configs
+        if not base:
             base = {g: pg[(configs[0], g)]["median"] for g in graphs if (configs[0], g) in pg}
             base_id = configs[0]
 
@@ -179,11 +161,10 @@ def analyse(rows_path="results/ablation/results.csv", meta_path="results/ablatio
         base_sum = sum(base.values()) if base else float("nan")
 
         def test_graphs(config):
-            """Graphs where the encoding, not the millisecond baseline, is what runs."""
             return sorted(g for g in table[config]["med"]
                           if g in base and max(base[g], table[config]["med"][g]) >= RESOLUTION)
 
-        # paired test against the baseline, one pair per graph above the threshold
+
         tests = {}
         for config, info in table.items():
             if config == base_id:
@@ -203,7 +184,7 @@ def analyse(rows_path="results/ablation/results.csv", meta_path="results/ablatio
         for config, p_adj in zip(order, adj):
             tests[config]["p_holm"] = p_adj
 
-        # Friedman across the configurations of the stage, on the graphs above threshold
+
         test_set = sorted({g for c in order for g in test_graphs(c)})
         columns = [[table[c]["med"].get(g, limit) for g in test_set] for c in order]
         fstat, fp = friedman(columns) if len(test_set) >= 3 else (None, None)
@@ -259,7 +240,6 @@ def write_stats(stats_rows, path="results/ablation/stats.csv"):
 
 
 def write_figures(detail, stage="confirmation", outdir=FIGDIR):
-    """Boxplot of per-graph medians and a cactus plot of all runs, both on log time."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -276,7 +256,7 @@ def write_figures(detail, stage="confirmation", outdir=FIGDIR):
     data = [[d["table"][c]["med"][g] for g in d["table"][c]["med"]] for c in configs]
     try:
         ax.boxplot(data, tick_labels=configs)
-    except TypeError:  # matplotlib < 3.9 spells the keyword `labels`
+    except TypeError:
         ax.boxplot(data, labels=configs)
     ax.set_yscale("log")
     ax.set_ylabel("total solve time per graph [s], median of repeats")
@@ -313,7 +293,6 @@ def _p(value):
 
 
 def write_doc(stats_rows, detail, path="docs/ABLATION.md"):
-    """Write the report; every number is read from the computed statistics."""
     stages = detail["stages"]
     if "confirmation" not in stages:
         raise SystemExit("stats: no confirmation stage in the ablation results yet")
@@ -328,7 +307,6 @@ def write_doc(stats_rows, detail, path="docs/ABLATION.md"):
     fstat, fp = conf["friedman"]
 
     def row_of(config, prefer=("confirmation", "screening")):
-        """Statistics row of `config`, from the confirmation stage when available."""
         for stage in prefer:
             if (stage, config) in by_key:
                 return by_key[(stage, config)]
@@ -346,7 +324,6 @@ def write_doc(stats_rows, detail, path="docs/ABLATION.md"):
                 f" δ = {r['cliff_delta']}")
 
     def pick(predicate):
-        """Best configuration: most graphs solved, then least total time."""
         cands = [c for c in rows if c != base_id and predicate(rows[c])]
         return min(cands, key=lambda c: (-rows[c]["solved"], rows[c]["sum_t"])) if cands else None
 
@@ -407,7 +384,6 @@ def write_doc(stats_rows, detail, path="docs/ABLATION.md"):
         ]
 
     def row_pair(a, b):
-        """Both rows, from the first stage in which both configurations were run."""
         for stage in ("confirmation", "screening"):
             if (stage, a) in by_key and (stage, b) in by_key:
                 return by_key[(stage, a)], by_key[(stage, b)]
@@ -425,7 +401,7 @@ def write_doc(stats_rows, detail, path="docs/ABLATION.md"):
         else:
             head = f"`{a}` **chậm hơn** `{b}` {1 / ratio:.2f}× về tổng thời gian"
         pairs = int(ra["n_test"] or 0)
-        if pairs >= 6:  # the smallest sample size the paired test is used with
+        if pairs >= 6:
             test_text = f"{_p(ra['p_holm'])} Holm trên {pairs} đồ thị"
         else:
             test_text = (f"không kiểm định được: chỉ {pairs} đồ thị trên ngưỡng phân giải"
@@ -450,7 +426,7 @@ def write_doc(stats_rows, detail, path="docs/ABLATION.md"):
         lines += [f"**{i}. {title}** {text}", ""]
     numbering = 2 + len(statements)
 
-    # how much of the effect is already visible in the screening stage
+
     scr = {r["config_id"]: r for r in stats_rows if r["stage"] == "screening"}
     if scr:
         top = sorted(scr.values(), key=lambda r: (-r["solved"], r["sum_t"]))[:6]
@@ -465,7 +441,7 @@ def write_doc(stats_rows, detail, path="docs/ABLATION.md"):
                   f" biệt lớn (có/không `fix1`) và không xếp hạng được các cấu hình gần nhau.", ""]
         numbering += 1
 
-    # power of the paired test, computed from the number of testable graphs
+
     holm_values = [r["p_holm"] for r in rows.values() if r["p_holm"] != ""]
     if base is not None and base["n_test"] and holm_values:
         n_pairs, comparisons = int(base["n_test"]), len(holm_values)

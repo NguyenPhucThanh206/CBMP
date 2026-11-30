@@ -1,17 +1,3 @@
-"""CP and MIP models of the cyclic bandwidth problem (CBMP), for comparison with SAT.
-
-  solve_cpsat(graph, ...)          OR-Tools CP-SAT, integer model, minimises k directly
-  solve_gurobi(graph, form="bigm") Gurobi MIP, one optimisation with big-M edge constraints
-  solve_gurobi(graph, form="window")  Gurobi MIP feasibility for k = lb, lb+1, ... (like the SAT loop)
-
-Every function returns the same dict:
-  status  OPTIMAL | FEASIBLE | TIMEOUT | LICENSE_LIMIT | ERROR
-  k       cyclic bandwidth of the best labeling found (None if none)
-  bound   proven lower bound on the optimum
-  labeling {vertex: label in 1..n} or None
-  t       wall time in seconds,  n_vars, n_cons: model size
-Positions are 0..n-1 inside the models; labels are position + 1 in the result, as in src/encodings.
-"""
 import math
 import os
 import time
@@ -25,15 +11,10 @@ def _result(status, k=None, bound=None, labeling=None, t=0.0, n_vars=None, n_con
 
 
 def _trivial(graph):
-    """Graph without edges: any labeling has bandwidth 0."""
     return _result("OPTIMAL", 0, 0, {v: v + 1 for v in range(graph.n)}, 0.0, 0, 0)
 
 
-# --------------------------------------------------------------------------- CP-SAT
 def solve_cpsat(graph, limit=600.0, workers=1, sym=True, seed=0):
-    """f[v] in 0..n-1, AllDifferent, and for every edge
-         a = |f[u]-f[v]|,  c = min(a, n-a),  c <= k        (c is the cyclic distance)
-       minimise k.  sym=True fixes f[0] = 0 (rotation symmetry, as in the SAT encodings)."""
     from ortools.sat.python import cp_model
 
     n, edges = graph.n, graph.edges
@@ -49,12 +30,12 @@ def solve_cpsat(graph, limit=600.0, workers=1, sym=True, seed=0):
     for i, (u, v) in enumerate(edges):
         d = m.NewIntVar(-(n - 1), n - 1, f"d{i}")
         m.Add(d == f[u] - f[v])
-        a = m.NewIntVar(1, n - 1, f"a{i}")          # |d| >= 1 because labels differ
+        a = m.NewIntVar(1, n - 1, f"a{i}")       
         m.AddAbsEquality(a, d)
         b = m.NewIntVar(1, n - 1, f"b{i}")
         m.Add(b == n - a)
         c = m.NewIntVar(1, ub, f"c{i}")
-        m.AddMinEquality(c, [a, b])                  # cyclic distance
+        m.AddMinEquality(c, [a, b])           
         m.Add(c <= k)
     if sym:
         m.Add(f[0] == 0)
@@ -65,7 +46,7 @@ def solve_cpsat(graph, limit=600.0, workers=1, sym=True, seed=0):
     solver.parameters.random_seed = int(seed)
     try:
         solver.parameters.num_workers = int(workers)
-    except AttributeError:                           # older OR-Tools
+    except AttributeError:                         
         solver.parameters.num_search_workers = int(workers)
     st = solver.Solve(m)
     t = time.perf_counter() - t0
@@ -78,10 +59,9 @@ def solve_cpsat(graph, limit=600.0, workers=1, sym=True, seed=0):
     if st == cp_model.UNKNOWN:
         bound = int(math.ceil(solver.BestObjectiveBound() - 1e-9))
         return _result("TIMEOUT", None, bound, None, t, *size)
-    return _result("ERROR", None, None, None, t, *size)  # INFEASIBLE / MODEL_INVALID cannot happen
+    return _result("ERROR", None, None, None, t, *size) 
 
 
-# --------------------------------------------------------------------------- Gurobi
 def _grb(license_file):
     if license_file:
         os.environ["GRB_LICENSE_FILE"] = os.path.abspath(license_file)
@@ -93,7 +73,7 @@ def _grb(license_file):
 
 
 def _assignment(gp, GRB, model, n):
-    x = model.addVars(n, n, vtype=GRB.BINARY, name="x")          # x[v,i]: vertex v at position i
+    x = model.addVars(n, n, vtype=GRB.BINARY, name="x")         
     for v in range(n):
         model.addConstr(gp.quicksum(x[v, i] for i in range(n)) == 1)
     for i in range(n):
@@ -125,7 +105,7 @@ def solve_gurobi(graph, form="bigm", limit=600.0, threads=1, sym=True, seed=0, l
                 raise ValueError(f"unknown form {form!r}")
         finally:
             env.dispose()
-    except Exception as e:                                           # licence, size limit, ...
+    except Exception as e:                               
         code = getattr(e, "errno", None)
         status = "LICENSE_LIMIT" if code in (10001, 10002, 10003, 10009, 10010) else "ERROR"
         r = _result(status)
@@ -137,9 +117,6 @@ def solve_gurobi(graph, form="bigm", limit=600.0, threads=1, sym=True, seed=0, l
 
 
 def _gurobi_bigm(gp, GRB, env, graph, limit, threads, sym, seed):
-    """x[v,i] binary, k integer; f_v = sum_i i*x[v,i], d = f_u - f_v in [-(n-1), n-1].
-    Cyclic distance <= k  <=>  -k <= d <= k  or  d >= n-k  or  d <= -(n-k), chosen by s0/s1/s2.
-    M = 2n is enough for every big-M constraint (checked in tests)."""
     n, edges = graph.n, graph.edges
     ub = n // 2
     lb = min(lower_bound(graph), ub)
@@ -173,10 +150,6 @@ def _gurobi_bigm(gp, GRB, env, graph, limit, threads, sym, seed):
 
 
 def _gurobi_window(gp, GRB, env, graph, limit, threads, sym, seed):
-    """Decision loop, like the SAT benchmark: for k = lb, lb+1, ... solve the feasibility MIP
-         x[u,a] <= sum_{b in W_k(a)} x[v,b]   for every edge and position a,
-       W_k(a) = the 2k positions within cyclic distance k of a (a excluded).
-       `limit` applies to each k separately."""
     n, edges = graph.n, graph.edges
     k = min(lower_bound(graph), n // 2)
     total_vars = total_cons = 0
@@ -201,5 +174,5 @@ def _gurobi_window(gp, GRB, env, graph, limit, threads, sym, seed):
         if mod.Status == GRB.INFEASIBLE:
             k += 1
             continue
-        return _result("TIMEOUT", None, k, None, 0.0, total_vars, total_cons)    # k not decided
+        return _result("TIMEOUT", None, k, None, 0.0, total_vars, total_cons)
     return _result("ERROR", None, None, None, 0.0, total_vars, total_cons)

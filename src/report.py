@@ -1,16 +1,3 @@
-"""Build every figure, LaTeX table and docs/REPORT.md from the result CSVs.
-
-  python src/report.py                   # figures, tables and the report
-  python src/report.py --check           # also audit sections 5-6 of the report
-  python src/report.py --tables-only     # tables, claims and LaTeX macros; no figures, no report
-  # also writes docs/report_numbers.tex: one macro per claim, included by docs/report.tex
-  python src/report.py --results R --doc D   # build from R into D (used by the tests)
-
-The audit re-reads the written report: every numeric token in Results/Discussion must
-appear in a value that was computed from a CSV. Section headings, markdown tables,
-`code spans`, $math$, and "Hình N"/"Bảng N" references are skipped: they are structural
-numbering or verbatim data, not measurements. `results/report_audit.csv` lists each token.
-"""
 import argparse
 import json
 import math
@@ -27,17 +14,17 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.cyclic import cyc_dist  # noqa: E402
-from src.instances import instance  # noqa: E402
-from src.scale_doc import latest as latest_scale  # noqa: E402
+from src.cyclic import cyc_dist
+from src.instances import instance
+from src.scale_doc import latest as latest_scale
 
 CIRCLE_GRAPHS = ("path_20", "cycle_24", "mesh2d_5x5", "hypercube_4")
 PARADIGMS = ("sat", "cpsat", "mip", "local_search")
 ENCODINGS = ("pairwise", "order", "order_pairs")
-NOISE = 1.5        # a ratio below 1/1.5 or above 1.5 is called a difference (docs/PLAN.md)
+NOISE = 1.5
 ALPHA = 0.05
 
-# files relative to the results directory; claim sources reuse them, so each is named once
+
 FILES = {
     "bench": "results.csv",
     "summary": "summary.csv",
@@ -54,14 +41,12 @@ FILES = {
 
 
 def source(key):
-    """How report_claims.csv records where a value came from."""
     return f"results/{FILES[key]}"
 
 NUM = re.compile(r"\d+(?:\.\d+)?")
 
 
 def fmt(value, digits=2):
-    """Fixed-point text; claims and tables share it so they cannot disagree."""
     return f"{float(value):.{digits}f}"
 
 
@@ -87,11 +72,10 @@ class Paths:
         return self.results / "report_claims.csv"
 
 
-# ---------------------------------------------------------------------------------------
-# claims: every measured number carries the file it was read from
-# ---------------------------------------------------------------------------------------
+
+
+
 class Claims(dict):
-    """Measured values by key, with the file each was read from kept alongside."""
 
     def __init__(self):
         super().__init__()
@@ -118,7 +102,7 @@ class Claims(dict):
                              for k, v in self.items()])
 
 
-# the paradigm columns the prose quotes (the table shows all of them); None = integer
+
 CP_CLAIMS = {
     "sat": {"proven": None, "fast": None},
     "cpsat": {"proven": None, "feas": None, "rmed": 2, "rmax": 2, "slower": None},
@@ -128,18 +112,16 @@ CP_CLAIMS = {
 
 
 def _claim_rows(C, frame, prefix, source):
-    """cp_<paradigm>_<column> from the same frame the paradigm table is rendered from."""
     for _, r in frame.iterrows():
         for col, places in CP_CLAIMS[r["paradigm"]].items():
             C.add(f"{prefix}_{r['paradigm']}_{col}",
                   int(r[col]) if places is None else fmt(r[col], places), source)
 
 
-# ---------------------------------------------------------------------------------------
-# data
-# ---------------------------------------------------------------------------------------
+
+
+
 def load(results):
-    """The result tables (required) and the meta/audit files (empty when absent)."""
     d = {key: pd.read_csv(results / FILES[key]) for key in
          ("bench", "summary", "sizes", "compare", "ablation", "scale")}
     for key in ("meta", "compare_meta", "ablation_meta"):
@@ -152,7 +134,6 @@ def load(results):
 
 
 def derive(d):
-    """Everything the figures, tables and claims are a projection of."""
     bench, summary, sizes = d["bench"], d["summary"], d["sizes"]
     cm, ab, sc = d["compare"], d["ablation"], d["scale"]
 
@@ -162,8 +143,8 @@ def derive(d):
 
     med = (cm[cm.status != "SKIPPED"]
            .pivot_table(index="graph", columns="paradigm", values="t_total", aggfunc="median"))
-    ratio = med.div(med["sat"], axis=0)              # vs SAT: tables and text
-    ratio_fast = med.div(med.min(axis=1), axis=0)    # vs the fastest: the heatmap
+    ratio = med.div(med["sat"], axis=0)
+    ratio_fast = med.div(med.min(axis=1), axis=0)
 
     conf = ab[ab.stage == "confirmation"].sort_values("mean_rank")
     base = ab[ab.config_id == d["ablation_meta"].get("baseline", "")]
@@ -303,9 +284,9 @@ def claims(d, T):
     return C
 
 
-# ---------------------------------------------------------------------------------------
-# figures
-# ---------------------------------------------------------------------------------------
+
+
+
 def _plt():
     import matplotlib
     matplotlib.use("Agg")
@@ -441,21 +422,19 @@ def draw_figures(d, T, paths):
     fig_heatmap(T["ratio_fast"], paths)
 
 
-# ---------------------------------------------------------------------------------------
-# tables: one object per table, rendered as LaTeX on disk and Markdown in the report
-# ---------------------------------------------------------------------------------------
+
+
+
 _ESCAPE = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "#": r"\#", "_": r"\_",
            "$": r"\$", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}",
            "^": r"\textasciicircum{}"}
 
 
 def esc(text):
-    """Escape one value for LaTeX text mode: table cells, headers and claim macros."""
     return re.sub(r"[\\&%#_$~{}^]", lambda m: _ESCAPE[m.group()], str(text))
 
 
 def cell(value, places=None):
-    """One table cell: fixed-point when `places` is given, '-' when the value is missing."""
     if pd.isna(value) or value == "":
         return "-"
     return str(value) if places is None else fmt(value, places)
@@ -463,13 +442,11 @@ def cell(value, places=None):
 
 @dataclass
 class Table:
-    """Each column declares its header and decimal places once, and both renderers
-    format the same raw rows."""
-    name: str        # file stem in results/tables
+    name: str
     caption: str
     label: str
-    columns: list    # (header, decimal places or None)
-    rows: list       # raw values, one per column
+    columns: list
+    rows: list
 
     @property
     def header(self):
@@ -484,7 +461,7 @@ class Table:
              "% needs booktabs (rules) and adjustbox (width); see docs/report.tex",
              r"\begin{table}[t]", r"\centering", r"\small",
              f"\\caption{{{self.caption}}}", f"\\label{{{self.label}}}",
-             # shrink a table that is wider than the text block, never enlarge one
+
              r"\begin{adjustbox}{max width=\linewidth}",
              f"\\begin{{tabular}}{{{align}}}", r"\toprule",
              " & ".join(esc(header) for header in self.header) + r" \\", r"\midrule"]
@@ -552,9 +529,9 @@ def write_tables(tables, paths):
         (paths.tables / f"{table.name}.tex").write_text(table.tex())
 
 
-# ---------------------------------------------------------------------------------------
-# report
-# ---------------------------------------------------------------------------------------
+
+
+
 def write_report(C, tables, paths):
     L = []
     a = L.append
@@ -870,11 +847,10 @@ def write_report(C, tables, paths):
     return text
 
 
-# ---------------------------------------------------------------------------------------
-# audit
-# ---------------------------------------------------------------------------------------
+
+
+
 def strip_body(text):
-    """Sections 5 and 6 with structural numbering and verbatim data removed."""
     lines = text.splitlines()
     start = next(i for i, ln in enumerate(lines) if ln.startswith("## 5."))
     end = next((i for i, ln in enumerate(lines) if ln.startswith("## 7.")), len(lines))
@@ -889,7 +865,6 @@ def strip_body(text):
 
 
 def check(text, C, audit_path):
-    """Write the token audit and return 1 if any number in sections 5-6 has no claim."""
     counts = Counter(NUM.findall(strip_body(text)))
     allowed = C.tokens()
     rows = [{"token": tok, "occurrences": n, "allowed": tok in allowed,
@@ -905,12 +880,6 @@ def check(text, C, audit_path):
 
 
 def write_claim_macros(C, path):
-    """LaTeX macros for every claim, so the typeset report quotes no literal number.
-
-    docs/report.tex writes \\cbclaim{key} wherever a measured value belongs. The keys are
-    the ones in results/report_claims.csv, so a stale report.tex fails to compile instead
-    of silently showing an old number.
-    """
     lines = ["% generated by src/report.py from results/*.csv -- do not edit",
              r"% use \cbclaim{key} in docs/report.tex; keys match results/report_claims.csv",
              r"\makeatletter",

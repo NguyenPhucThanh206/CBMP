@@ -1,24 +1,3 @@
-"""Scale run: solve the Harwell-Boeing instances with the order encoding.
-
-  python src/scale.py --limit 60                  # every matrix/ instance, 60 s each
-  python src/scale.py --limit 300 --only <name>   # second pass on the unfinished ones
-  python src/scale.py --write-doc docs/SCALE.md   # rebuild the report from the CSV
-
-For one instance the runner does, inside a forked process killed at limit + 10 s:
-
- 1. lower bound   src.bounds.lower_bound (max of degree / density / ball / subgraph bounds)
- 2. upper bound   connected components solved one by one and glued into consecutive label
-                  blocks, then NILS local search; every labeling is re-measured with
-                  cyclic_bandwidth before it is accepted
- 3. proof         the decision problem F_k is solved for k = lb, lb+1, ... until either an
-                  UNSAT at k proves k+1 optimal, or F_k is SAT (then k is optimal because
-                  every smaller k was UNSAT), or the limit is reached
-
-Statuses: OPTIMAL (k_lb = k_ub, proven), TIMEOUT (limit reached with a gap or no bound),
-UB_ONLY (only an upper bound was computed, no decision problem was run), ERROR.
-
-Nothing is called optimal without a proof: a label in k_ub alone is always an upper bound.
-"""
 import argparse
 import csv
 import json
@@ -32,27 +11,26 @@ from collections import deque
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src import bounds  # noqa: E402
-from src.baselines.local_search import cost, descend, solve_local_search  # noqa: E402
-from src.benchmark import csv_header, load_rows, peak_mb  # noqa: E402  (shared CSV helpers)
-from src.cyclic import cyclic_bandwidth, is_labeling  # noqa: E402
-from src.instances import all_instances, matrix_instances  # noqa: E402
-from src.preprocess import component_vertices, solve_components  # noqa: E402
-from src.solve import solve_decision  # noqa: E402
+from src import bounds
+from src.baselines.local_search import cost, descend, solve_local_search
+from src.benchmark import csv_header, load_rows, peak_mb
+from src.cyclic import cyclic_bandwidth, is_labeling
+from src.instances import all_instances, matrix_instances
+from src.preprocess import component_vertices, solve_components
+from src.solve import solve_decision
 
 SOLVER = "cadical195"
 ENCODING = "order"
 OPTIONS = {"edges": "window"}
 SYMMETRY = "fix1"
 OUT = "results/scale"
-COMPONENT_CAP = 20        # components at most this large are solved exactly, larger ones get NILS
+COMPONENT_CAP = 20
 FIELDS = ["name", "family", "n", "m", "max_deg", "components", "k_lb_bound", "k_lb", "k_ub",
           "status", "gap", "n_vars", "n_clauses", "t_ub", "t_total", "peak_mb", "conflicts",
           "decisions", "limit", "note"]
 
 
 def _ub_from_components(graph, deadline, limit):
-    """Solve each component and glue the labelings; (None, None, "") if connected."""
     parts = component_vertices(graph)
     if len(parts) == 1:
         return None, None, ""
@@ -81,7 +59,6 @@ def _ub_from_components(graph, deadline, limit):
 
 
 def _bfs_order(graph, start):
-    """Reverse-Cuthill-McKee style breadth-first order, neighbours by increasing degree."""
     adj = graph.adjacency()
     deg = graph.degrees()
     seen, order, queue = {start}, [], deque([start])
@@ -92,12 +69,11 @@ def _bfs_order(graph, start):
             if w not in seen:
                 seen.add(w)
                 queue.append(w)
-    order += [v for v in range(graph.n) if v not in seen]   # disconnected leftovers
+    order += [v for v in range(graph.n) if v not in seen]
     return order
 
 
 def _spectral_order(graph):
-    """Vertices sorted by the Fiedler vector of the Laplacian (line/cycle-like layouts)."""
     import numpy as np
     n = graph.n
     L = np.zeros((n, n))
@@ -111,12 +87,6 @@ def _spectral_order(graph):
 
 
 def structural_ub(graph, budget=3.0):
-    """Cheap deterministic upper bound: BFS/RCM and spectral orderings, then 2-swap.
-
-    Large sparse matrices are where a pure 2-swap search stalls; a layout computed from the
-    graph structure gives it a much better starting point. Every candidate is measured with
-    cost(), so the result is an upper bound on CB, never a claim about the optimum.
-    """
     if not graph.edges:
         return 0, {v: v + 1 for v in range(graph.n)}
     deg = graph.degrees()
@@ -130,12 +100,6 @@ def structural_ub(graph, budget=3.0):
 
 
 def _decision(graph, k, budget):
-    """solve_decision(F_k) in a child process killed at `budget` seconds (None = timeout).
-
-    One F_k can take far longer than the whole per-instance budget, so the deadline has to
-    be enforced inside the solve, not only between k values; otherwise the instance would be
-    killed by the outer guard with no bounds to report at all.
-    """
     ctx = mp.get_context("fork")
     q = ctx.Queue()
 
@@ -164,7 +128,6 @@ def _decision(graph, k, budget):
 
 
 def solve_instance(graph, limit=60.0, use_nils=True):
-    """One instance; returns a row dict plus the labeling (not written to the CSV)."""
     t0 = time.perf_counter()
     deadline = t0 + float(limit)
     parts = component_vertices(graph)
@@ -215,7 +178,7 @@ def solve_instance(graph, limit=60.0, use_nils=True):
             ub, ub_lab = k, res.labeling
             lb = k
             break
-        lb = k + 1                       # F_k UNSAT, so the optimum is at least k + 1
+        lb = k + 1
         status = "TIMEOUT"
         k += 1
     if ub is not None and lb >= ub:
@@ -271,7 +234,6 @@ def run_one(item, limit, use_nils=True):
 
 
 def pending(rows, limit, include_synthetic=False):
-    """A row is finished when it is optimal, or when a run at least this long timed out."""
     state = {r["name"]: r for r in rows}
     todo = []
     for item in (all_instances() if include_synthetic else matrix_instances()):

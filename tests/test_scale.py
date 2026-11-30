@@ -1,4 +1,3 @@
-"""Tests for the instance registry, the component preprocessing and the scale runner."""
 import csv
 import os
 
@@ -32,7 +31,7 @@ def test_registry_covers_both_families():
 
 
 def test_matrix_names_are_normalised_and_legacy_alias_resolves():
-    # the paper's file is can___24.mtx but the legacy table said hb/can_24
+
     assert canonical_matrix_name("matrix/can___24.mtx") == "can_24"
     assert canonical_matrix_name("matrix/pores_1.mtx") == "pores_1"
     a, b = instance("can_24"), instance("hb/can_24")
@@ -48,7 +47,7 @@ def test_known_optima_table_matches_the_registry():
     assert rows["pores_1"]["cb_opt"] == "7"
     assert rows["pores_1"]["n"] == "30"
     assert rows["jgl009"]["cb_opt"] == "4"
-    # every registry matrix instance that has a table row agrees on n and m
+
     for item in matrix_instances():
         ref = rows.get(item["name"])
         if ref is None:
@@ -59,8 +58,8 @@ def test_known_optima_table_matches_the_registry():
 
 def test_known_optima_report_flags_a_disagreeing_run():
     opt = pd.DataFrame([
-        {"graph": "pores_1", "n": 30, "m": 103, "k_opt": 6},      # table says 7
-        {"graph": "jgl009", "n": 9, "m": 32, "k_opt": 4},         # agrees
+        {"graph": "pores_1", "n": 30, "m": 103, "k_opt": 6},
+        {"graph": "jgl009", "n": 9, "m": 32, "k_opt": 4},
     ])
     checked, rows, problems = known_optima_report(opt)
     assert checked == 2
@@ -69,7 +68,7 @@ def test_known_optima_report_flags_a_disagreeing_run():
 
 
 def test_components_split_and_glue_is_a_verified_upper_bound():
-    # two squares (each with cyclic bandwidth 1) plus an isolated vertex
+
     g = Graph.from_edges(9, [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6), (6, 7), (7, 4)])
     parts = component_vertices(g)
     assert sorted(map(len, parts)) == [1, 4, 4]
@@ -87,8 +86,8 @@ def test_components_split_and_glue_is_a_verified_upper_bound():
     lab = assemble(out["labeling"], g)
     assert sorted(lab.values()) == list(range(1, 10))
     assert out["k_components"] == 1
-    # gluing is only an upper bound: labels 1..4 in one block sit at cyclic distance 3 on
-    # C_9 although they were at distance 1 on C_4, so the measured value must be reported
+
+
     cb = cyclic_bandwidth(g, lab)
     assert cb >= out["k_components"]
     assert cb == 3
@@ -132,7 +131,7 @@ def test_scale_runner_proves_a_known_instance():
     item = instance("jgl009")
     row, lab = solve_instance(item["graph"], limit=10.0)
     assert row["status"] == "OPTIMAL"
-    assert int(row["k_ub"]) == int(row["k_lb"]) == 4        # Cb* = 4 in Table A.2
+    assert int(row["k_ub"]) == int(row["k_lb"]) == 4
     assert row["gap"] == 0
     assert is_labeling(item["graph"], lab)
     assert cyclic_bandwidth(item["graph"], lab) == 4

@@ -6,7 +6,7 @@ from src.graph import (Graph, caterpillar, complete_graph, cycle_graph, hypercub
 
 
 def test_cyclic_distance_wraps_around():
-    # n = 8: labels 1 and 7 are two steps apart through the boundary, not six
+
     assert cyc_dist(1, 7, 8) == 2
     assert cyc_dist(1, 8, 8) == 1
     assert cyc_dist(1, 5, 8) == 4
@@ -73,7 +73,7 @@ def test_matrix_market_reader(tmp_path):
     p = tmp_path / "g.mtx"
     p.write_text("%%MatrixMarket matrix coordinate pattern symmetric\n% c\n4 4 3\n2 1\n3 2\n4 4\n")
     g = read_graph(p)
-    assert g.n == 4 and g.edges == ((0, 1), (1, 2))  # self loop dropped, 1-indexed input
+    assert g.n == 4 and g.edges == ((0, 1), (1, 2))
 
 
 def test_edge_list_header_mismatch(tmp_path):

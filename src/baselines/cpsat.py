@@ -1,22 +1,3 @@
-"""CP-SAT (OR-Tools) model of the cyclic bandwidth minimization problem.
-
-Unlike the SAT pipeline this does not search over k: the cyclic bandwidth is a variable
-`cb` and the solver minimizes it directly.
-
-  lab[v] in 1..n, AddAllDifferent(lab)
-  for every edge {u,v}: d_uv in 0..n//2 with AddAllowedAssignments([lab[u], lab[v], d_uv],
-                          [(a, b, d_n(a, b)) for a, b in 1..n])
-  cb = max(d_uv),  Minimize(cb)
-
-The table is the list of *allowed* (label, label, distance) triples; the forbidden pairs
-of the MIP model (d_n(a, b) > k) never appear, because k is not fixed here. Model size is
-n variables plus m distance variables and n^2 rows of m tables, i.e. it grows linearly in
-m and quadratically in n, which is why n is capped in src/compare.py.
-
-OR-Tools is free software (Apache-2.0); the CP-SAT solver is not a CPLEX/Gurobi license.
-By default CP-SAT is multi-threaded, which would not be comparable with the single-threaded
-CaDiCaL and CBC runs, so num_search_workers is 1 and the seed comes from the caller.
-"""
 import time
 
 from ortools.sat.python import cp_model
@@ -26,7 +7,6 @@ from .base import BaselineResult
 
 
 class _Sink(cp_model.CpSolverSolutionCallback):
-    """Keep the last solution CP-SAT printed, so a timed-out run still has an incumbent."""
 
     def __init__(self, lab):
         super().__init__()
@@ -72,7 +52,7 @@ def solve_cpsat(graph, limit=30.0, seed=0, workers=1):
 
     res = BaselineResult("cpsat", status="TIMEOUT" if name in ("UNKNOWN", "FEASIBLE") else name,
                          t_total=t_total)
-    if sink.labels is not None:              # OPTIMAL, FEASIBLE or a stopped search
+    if sink.labels is not None:
         res.k = sink.k
         res.labeling = {v: sink.labels[v] for v in range(n)}
         res.t_best = sink.t

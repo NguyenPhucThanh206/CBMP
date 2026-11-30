@@ -1,22 +1,3 @@
-"""One registry for every graph this project solves: the 24 generated instances and every
-Matrix Market file in matrix/ (the Harwell-Boeing subset used by the paper).
-
-  python src/instances.py                 # list every instance with n, m and sha256
-  python src/instances.py --write-optima  # regenerate benchmarks/known_optima.csv
-
-Each entry is a dict:
-
-  name      canonical, unique, used in every CSV and report
-  family    generated family name (path, mesh2d, ...) or "hb" for a matrix file
-  graph     src.graph.Graph
-  source    "generated" or the path of the .mtx file
-  sha256    hash of the .mtx file (None for generated graphs)
-
-Names of matrix files are normalised: the Harwell-Boeing file `can___24.mtx` becomes
-`can_24`, which is what the legacy table called `hb/can_24`. Legacy `hb/<name>` spellings
-are accepted by `instance()` through ALIASES, so a name copied from an old script keeps
-working instead of silently missing the file.
-"""
 import argparse
 import csv
 import hashlib
@@ -25,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.graph import (Graph, caterpillar, complete_graph, cycle_graph, hypercube, kary_tree,  # noqa: E402
+from src.graph import (Graph, caterpillar, complete_graph, cycle_graph, hypercube, kary_tree,
                        mesh2d, mesh3d, path_graph, random_graph, read_graph)
 
 MATRIX = "matrix"
@@ -33,7 +14,6 @@ KNOWN = "benchmarks/known_optima.csv"
 
 
 def synthetic_instances(quick=False):
-    """The 24 benchmark instances, ordered by family and then by size."""
     items = [
         ("path_10", "path", path_graph(10)),
         ("cycle_12", "cycle", cycle_graph(12)),
@@ -64,13 +44,12 @@ def synthetic_instances(quick=False):
             for n, f, g in (items[:8] if quick else items)]
 
 
-# legacy spelling -> canonical name; "hb/" prefixes are stripped and repeated underscores
-# collapsed, which is what fixes "hb/can_24" vs the file name can___24.mtx
+
+
 ALIASES = {"hb/can_24": "can_24"}
 
 
 def canonical_matrix_name(path):
-    """`matrix/can___24.mtx` -> `can_24` (strip the extension, collapse runs of '_')."""
     stem = os.path.splitext(os.path.basename(path))[0]
     return "_".join(p for p in stem.split("_") if p)
 
@@ -84,7 +63,6 @@ def _sha256(path):
 
 
 def matrix_instances(directory=MATRIX):
-    """Every .mtx file in `directory`, sorted by name."""
     out = []
     if not os.path.isdir(directory):
         return out
@@ -98,7 +76,6 @@ def matrix_instances(directory=MATRIX):
 
 
 def all_instances(directory=MATRIX):
-    """Generated instances first, then the matrix files; names are unique."""
     items = synthetic_instances() + matrix_instances(directory)
     names = [i["name"] for i in items]
     dupes = {n for n in names if names.count(n) > 1}
@@ -108,12 +85,10 @@ def all_instances(directory=MATRIX):
 
 
 def instances(quick=False):
-    """(name, family, graph) of the generated instances, the shape benchmark.py expects."""
     return [(i["name"], i["family"], i["graph"]) for i in synthetic_instances(quick)]
 
 
 def instance(name, directory=MATRIX):
-    """Registry entry by canonical or legacy name."""
     wanted = ALIASES.get(name, name)
     for item in all_instances(directory=directory):
         if item["name"] == wanted:
@@ -121,10 +96,10 @@ def instance(name, directory=MATRIX):
     raise KeyError(f"unknown instance {name!r}")
 
 
-# ---------------------------------------------------------------------------------------
-# Known optima, transcribed from the legacy table (cbmp.py: TESTS) so they can be audited
-# ---------------------------------------------------------------------------------------
-# (legacy name, canonical name, constructor, Cb*, source row)
+
+
+
+
 LEGACY_OPTIMA = [
     ("path20", "path_20", lambda: path_graph(20), 1, "Table A.1"),
     ("path25", "path_25", lambda: path_graph(25), 1, "Table A.1"),
@@ -141,7 +116,7 @@ LEGACY_OPTIMA = [
     ("mesh2D5x6", "mesh2d_5x6", lambda: mesh2d(5, 6), 5, "Table A.1"),
     ("mesh2D5x7", "mesh2d_5x7", lambda: mesh2d(5, 7), 5, "Table A.1"),
     ("mesh2D5x8", "mesh2d_5x8", lambda: mesh2d(5, 8), 5, "Table A.1"),
-    # the legacy g_tree(k, r) has r + 1 levels, i.e. our kary_tree(k, r + 1)
+
     ("tree2x4", "kary_2_5", lambda: kary_tree(2, 5), 4, "Table A.1"),
     ("tree3x3", "kary_3_4", lambda: kary_tree(3, 4), 7, "Table A.1"),
     ("hb/jgl009", "jgl009", None, 4, "Table A.2"),
@@ -152,14 +127,13 @@ LEGACY_OPTIMA = [
     ("hb/bcspwr01", "bcspwr01", None, 4, "Table A.2"),
 ]
 
-# (spine length, Cb*). The legacy caterpillar has i + 1 legs on spine vertex i; ours
-# (src.graph.caterpillar) has the same number of legs everywhere, so these rows are
-# recorded but have no registry instance and are therefore never audited against a run.
+
+
+
 LEGACY_CATERPILLARS = [(3, 3), (4, 3), (5, 4), (6, 5), (7, 6)]
 
 
 def _legacy_caterpillar(spine):
-    """Spine of `spine` vertices where vertex i (0-based) has i + 1 pendant vertices."""
     edges = [(i, i + 1) for i in range(spine - 1)]
     nxt = spine
     for i in range(spine):
@@ -170,7 +144,6 @@ def _legacy_caterpillar(spine):
 
 
 def known_optima(directory=MATRIX):
-    """Rows of benchmarks/known_optima.csv as dicts (name, n, m, cb_opt, source, note)."""
     rows = []
     for legacy, name, make, cb, source in LEGACY_OPTIMA:
         if make is not None:

@@ -1,22 +1,11 @@
-"""Figures for the report from the benchmark CSVs (matplotlib; works with whatever files exist).
-
-  python src/make_plots.py --ablation results_ablation/results.csv --hb results_hb/results.csv \
-      --cp-syn results_cp_syn/results.csv --cp-hb results_cp_hb/results.csv --out figures
-
-Time to optimum:
-  SAT rows  : sum of t_total over the F_k tried, solved iff the last F_k is SAT
-              (a TIMEOUT counts as at most `cap` seconds, so unsolved times are lower bounds)
-  CP/MIP    : t_total, solved iff status == OPTIMAL
-Unsolved instances are drawn hatched / hollow.
-"""
 import argparse
 import os
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 LABEL = {"pairwise": "pairwise (cặp)", "pairwise_window": "+ window", "pairwise_window_sym": "+ window + sym",
          "pairwise_window_seq": "+ window + seqcounter", "order": "order",

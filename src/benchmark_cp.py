@@ -1,12 +1,3 @@
-"""Benchmark of CP-SAT and Gurobi on the same graphs as the SAT benchmarks.
-
-  python src/benchmark_cp.py --set synthetic --methods cpsat gurobi_bigm gurobi_window --limit 60 --out results_cp_syn
-  python src/benchmark_cp.py --set hb --max-n 60 --methods cpsat gurobi_bigm --limit 600 --out results_cp_hb \
-      --grb-license gurobi.lic
-
-Runs in-process (each solver enforces its own time limit), one row per (graph, method),
-resumes if results.csv exists. Needs: pip install ortools gurobipy
-"""
 import argparse
 import csv
 import json
@@ -17,10 +8,10 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import src.benchmark as B                      # noqa: E402
-from src.benchmark_hb import hb_instances      # noqa: E402
-from src.cp_models import solve_cpsat, solve_gurobi  # noqa: E402
-from src.cyclic import cyclic_bandwidth, is_labeling  # noqa: E402
+import src.benchmark as B
+from src.benchmark_hb import hb_instances
+from src.cp_models import solve_cpsat, solve_gurobi
+from src.cyclic import cyclic_bandwidth, is_labeling
 
 FIELDS = ["graph", "family", "n", "m", "max_deg", "method", "k", "bound", "status", "t_total",
           "cb", "valid", "n_vars", "n_cons", "workers", "limit", "error", "labeling"]

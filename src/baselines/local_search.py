@@ -1,18 +1,3 @@
-"""NILS-style local search for the cyclic bandwidth (no solver, no proof of optimality).
-
-Construction: place the vertices in decreasing degree order and give each one the free
-label that minimizes the largest cyclic distance to the neighbours already placed (ties by
-the sum of those distances, then at random). Local search: first-improvement 2-swap moves
-on the label assignment, minimizing the lexicographic cost (CB, number of edges at CB), so a
-plateau in CB can still be crossed. Perturbation: NILS — copy the incumbent, apply a few
-random swaps, re-descend, and keep the result if it improved; the incumbent is never lost.
-Multi-start: a new randomized greedy construction whenever the perturbation stops paying
-off, all driven by one seeded random.Random, so a run is reproducible from (graph, seed).
-
-The reported k is an upper bound: CB(f) for the returned labeling. t_best is when that
-label with that k was first reached, which separates "found it fast, spent the limit trying
-to improve" from "still improving at the limit".
-"""
 import random
 import time
 
@@ -22,7 +7,6 @@ from .base import BaselineResult
 
 
 def cost(graph, lab):
-    """(CB, number of edges at CB), compared lexicographically."""
     n = graph.n
     best, count = 0, 0
     for u, v in graph.edges:
@@ -35,7 +19,6 @@ def cost(graph, lab):
 
 
 def greedy(graph, rng):
-    """Degree-descending greedy construction, randomized among equally good labels."""
     n = graph.n
     deg = graph.degrees()
     order = sorted(range(n), key=lambda v: (-deg[v], rng.random()))
@@ -48,7 +31,7 @@ def greedy(graph, rng):
     for v in order:
         placed = [u for u in nb[v] if u in lab]
         if not placed:
-            pick = free[len(free) // 2]          # isolated so far: any label will do
+            pick = free[len(free) // 2]    
         else:
             scored = []
             for i in free:
@@ -62,7 +45,6 @@ def greedy(graph, rng):
 
 
 def descend(graph, lab, deadline):
-    """First-improvement 2-swap local search; input labeling is modified in place."""
     n = graph.n
     cur = cost(graph, lab)
     improved = True
@@ -122,7 +104,7 @@ def solve_local_search(graph, limit=30.0, seed=0):
             stall += 1
         if val[0] < best_k:
             best_k, best_lab, t_best = val[0], dict(cand), time.perf_counter() - t0
-        if stall >= 40:                       # perturbation stopped paying: restart
+        if stall >= 40:
             cur_lab = greedy(graph, rng)
             cur_val = descend(graph, cur_lab, deadline)
             restarts += 1

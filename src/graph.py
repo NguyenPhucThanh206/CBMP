@@ -1,4 +1,3 @@
-"""Undirected simple graphs, file readers and the benchmark families."""
 import itertools
 import random
 from dataclasses import dataclass
@@ -7,7 +6,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Graph:
     n: int
-    edges: tuple  # sorted tuple of (u, v) with 0 <= u < v < n, no duplicates
+    edges: tuple
 
     @staticmethod
     def from_edges(n, edges):
@@ -24,7 +23,6 @@ class Graph:
         return len(self.edges)
 
     def adjacency(self):
-        """Neighbour lists, one per vertex."""
         adj = [[] for _ in range(self.n)]
         for u, v in self.edges:
             adj[u].append(v)
@@ -43,8 +41,6 @@ class Graph:
 
 
 def read_graph(path):
-    """Read an edge list ('n m' then m lines 'u v', 0-indexed) or a Matrix Market
-    coordinate file (.mtx, 1-indexed, symmetric pattern used as adjacency)."""
     with open(path) as f:
         lines = [ln.strip() for ln in f if ln.strip()]
     if lines and lines[0].startswith("%%MatrixMarket"):
@@ -113,13 +109,11 @@ def hypercube(d):
 
 
 def kary_tree(k, levels):
-    """Complete k-ary tree with the given number of levels (levels >= 1)."""
     n = (k ** levels - 1) // (k - 1)
     return Graph.from_edges(n, [((v - 1) // k, v) for v in range(1, n)])
 
 
 def caterpillar(spine, legs):
-    """Path of `spine` vertices, each with `legs` pendant vertices."""
     edges = [(i, i + 1) for i in range(spine - 1)]
     nxt = spine
     for i in range(spine):

@@ -1,11 +1,10 @@
-"""Render docs/SCALE.md from results/scale/results.csv (no hard-coded measurement)."""
 import os
 import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.instances import read_known_optima  # noqa: E402
+from src.instances import read_known_optima
 
 
 def _f(x, digits=1):
@@ -16,13 +15,11 @@ def _f(x, digits=1):
 
 
 def _rank(r):
-    """Which of several runs of one instance is the one to report."""
     return (r["status"] == "OPTIMAL", r["status"] != "ERROR", float(r["limit"] or 0),
             -int(r["gap"] or 0))
 
 
 def latest(rows):
-    """One row per instance: the proven one if any, else the longest/last run."""
     best = {}
     for r in rows:
         cur = best.get(r["name"])
