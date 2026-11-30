@@ -3,15 +3,9 @@
 \usepackage{fontspec}
 \usepackage{amsmath}
 \usepackage{amssymb}
-\setmainfont{texgyretermes}[
-  Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
-  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
-\setsansfont{texgyreheros}[
-  Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
-  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
-\setmonofont{texgyrecursor}[
-  Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
-  ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.85]
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
 \usepackage[a4paper,top=23mm,bottom=23mm,left=23mm,right=23mm]{geometry}
 \usepackage{booktabs}
 \usepackage{graphicx}
@@ -200,12 +194,18 @@ $O(n^3 + mn(n-2k))$; phần song ánh vẫn tăng cỡ $n^3$ ngay cả khi phầ
 chi phối trên đồ thị thưa. Khi $k \ge \lfloor n/2 \rfloor$, phần cạnh không sinh mệnh đề.
 Với đồ thị dày ($m = O(n^2)$) và $k$ nhỏ, tổng số mệnh đề có thể tăng tới cỡ $n^4$.
 
+Đối với ràng buộc AMO, mã nguồn hỗ trợ pairwise, sequential counter, bitwise và ladder;
+thí nghiệm loại bỏ từng thành phần có so sánh ba lựa chọn PySAT là sequential counter,
+bitwise và ladder với pairwise làm đối chứng. ALO hiện được biểu diễn trực tiếp bằng một
+mệnh đề tuyển chứa tất cả nhãn. Các lựa chọn commander, product và binary chưa được cài đặt
+hoặc đánh giá trong dự án, nên không thuộc phạm vi kết luận thực nghiệm.
+
 \subsection{Mã hóa thứ tự}
 
 Biến $y_{v,i}$ với $i = 1..n-1$, cùng hai hằng $y_{v,0} = \bot$ và $y_{v,n} = \top$; $y_{v,i}$
 đúng khi $f(v) \le i$. Đơn điệu: $\neg y_{v,i} \vee y_{v,i+1}$. Hoán vị: $\sum_v y_{v,i} = i$ cho
-mọi ngưỡng $i$, cài bằng \texttt{CardEnc.equals} của PySAT (tuỳ chọn bộ đếm tuần tự hoặc
-totalizer). Với bộ đếm tuần tự mặc định, tổng số biến phụ và mệnh đề của các ràng buộc lực
+mọi ngưỡng $i$, cài bằng \texttt{CardEnc.equals} của PySAT (bộ đếm tuần tự là mặc định;
+các lựa chọn cardinality khác gồm totalizer, sort network và cardinality network). Với bộ đếm tuần tự mặc định, tổng số biến phụ và mệnh đề của các ràng buộc lực
 lượng tăng cỡ $n^3$, dù chỉ có $n(n-1)$ biến ngưỡng chính. Ràng buộc cạnh có hai chế độ:
 \texttt{window} sinh mệnh đề ép nhãn của $v$ nằm trong cửa sổ nhãn được phép $[a-k,a+k]$
 khi $f(u)=a$ (tính theo vòng, có xử lý tràn qua $1$ và $n$; mặc định), còn \texttt{pairs}
@@ -310,6 +310,11 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
         $\alpha = \cbclaim{alpha}$.
 \end{itemize}
 \end{sloppypar}
+
+Các hình trong báo cáo được sinh từ dữ liệu thực nghiệm bằng Matplotlib và lưu ở định dạng
+PDF/PNG. Thư viện \texttt{cnsplots} được giảng viên khuyến nghị nhưng chưa được tích hợp
+vào quy trình tạo hình của phiên bản này; do đó, yêu cầu sử dụng thư viện đó vẫn cần được
+hoàn tất trước khi nộp báo cáo cuối cùng.
 
 \begin{sloppypar}
 \noindent Mọi con số dưới đây đọc từ \texttt{results/results.csv}, \texttt{results/sizes.csv},
@@ -476,6 +481,9 @@ kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần li
         thay đổi kết quả so sánh.
   \item Chỉ CaDiCaL được dùng cho các kết luận về thời gian SAT; solver khác có thể cho thứ hạng
         khác trên từng đồ thị.
+  \item Chưa thử các cách mã hóa AMO commander/product và ALO binary/product; các hình hiện
+        dùng Matplotlib thay vì \texttt{cnsplots}. Đây là những phần mở rộng phù hợp nếu cần
+        đáp ứng đầy đủ các khuyến nghị về thí nghiệm và trực quan hóa.
   \item Bảng $C_b^*$ đã biết chỉ có \cbshare{au_ok}{au_rows} dòng trùng bộ đồ thị tự
         sinh và \cbshare{au_scale_ok}{au_scale_rows} dòng trùng bộ Harwell--Boeing, nên
         kiểm chứng chéo không phủ toàn bộ bộ dữ liệu.
@@ -493,6 +501,10 @@ nhanh hơn rõ rệt trên cùng giao thức đo một luồng, với trung vị
 hình và số luồng. So với LS, SAT chậm hơn ở một phần số đồ thị nhưng chứng minh tối ưu trên
 toàn bộ bộ đồ thị tự sinh. Hướng tiếp theo là giảm chi phí tìm $k$, mở rộng bộ dữ liệu và thử
 thêm solver.
+
+\section*{Tính sẵn có của dữ liệu và mã nguồn}
+Mã nguồn, dữ liệu đầu vào, kết quả thực nghiệm và hướng dẫn tái lập được lưu tại kho GitHub:
+\url{https://github.com/NguyenPhucThanh206/CBMP}.
 
 \section*{Khai báo nguồn tham khảo và các module sử dụng}
 \label{sec:sources}
