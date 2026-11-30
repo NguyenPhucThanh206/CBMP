@@ -21,6 +21,7 @@ python -m pytest tests -q                                      # kiểm thử
 python src/benchmark.py --out results                          # benchmark (tiếp tục được nếu bị ngắt)
 python src/summarize.py --results results                      # kiểm toán + bảng + hình
 make report                                                    # hình, bảng LaTeX, docs/REPORT.md + audit số
+make cardinality                                                # thí nghiệm AMO/ALO: pairwise, sequential, commander, product, binary
 make ablation                                                  # ablation từng nhân tố (docs/ABLATION.md)
 make compare                                                   # SAT vs CP-SAT, MIP, local search (docs/COMPARE.md)
 make scale                                                     # Harwell–Boeing trong matrix/, 60 s mỗi đồ thị

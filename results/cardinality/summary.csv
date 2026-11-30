@@ -1,0 +1,9 @@
+config_id,encoding,completed_runs,median_s,median_vars_at_final,median_clauses_at_final
+pw_pairwise_none_linear,AMO pairwise; ALO mệnh đề,18/18,0.001826,100,1505
+pw_seqcounter_none_linear,AMO tuần tự; ALO mệnh đề,18/18,0.001808,280,1125
+pw_bitwise_none_linear,AMO nhị phân; ALO mệnh đề,18/18,0.002314,180,1405
+pw_ladder_none_linear,AMO ladder; ALO mệnh đề,18/18,0.002254,320,1405
+pw_commander_none_linear,AMO commander; ALO mệnh đề,18/18,0.001638,160,1185
+pw_product_none_linear,AMO product; ALO mệnh đề,18/18,0.002078,240,1325
+pw_alo_binary_none_linear,AMO pairwise; ALO cây nhị phân,18/18,0.002528,280,2045
+pw_alo_product_none_linear,AMO/ALO product (hàng/cột),18/18,0.002057,240,1445

@@ -1,6 +1,7 @@
 python-sat>=1.8
 pandas
 matplotlib
+cnsplots>=0.8,<0.9
 pytest
 scipy
 ortools>=9.11

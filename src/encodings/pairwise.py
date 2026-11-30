@@ -1,5 +1,6 @@
 """Pairwise (direct) encoding of F_k: x[v,i] <=> f(v) = i."""
 from itertools import combinations
+from math import ceil, sqrt
 
 from pysat.card import CardEnc, EncType
 
@@ -12,19 +13,111 @@ AMO_ENCODINGS = {
     "bitwise": EncType.bitwise,
     "ladder": EncType.ladder,
 }
+AMO_ENCODINGS.update({"binary": EncType.bitwise})
+
+
+def _or_equiv(out, lits):
+    """CNF for out iff OR(lits), with a unique value for out."""
+    return [[-lit, out] for lit in lits] + [[-out, *lits]]
+
+
+def _amo(lits, kind, top):
+    """At-most-one encodings; returns (clauses, next free variable id)."""
+    if kind in ("pairwise", "seqcounter", "bitwise", "binary", "ladder"):
+        if kind == "pairwise" or len(lits) <= 1:
+            return [[-a, -b] for a, b in combinations(lits, 2)], top
+        enc = AMO_ENCODINGS[kind]
+        cnf = CardEnc.atmost(lits=lits, bound=1, top_id=top, encoding=enc)
+        return cnf.clauses, max(top, cnf.nv)
+    if kind not in ("commander", "product"):
+        raise ValueError(f"unknown AMO encoding {kind!r}")
+    if len(lits) <= 1:
+        return [], top
+
+    size = max(2, ceil(sqrt(len(lits)))) if kind == "product" else max(2, ceil(sqrt(len(lits))))
+    groups = [lits[i:i + size] for i in range(0, len(lits), size)]
+    clauses = []
+    if kind == "commander":
+        commanders = []
+        for group in groups:
+            top += 1
+            commander = top
+            commanders.append(commander)
+            clauses += _or_equiv(commander, group)
+            clauses += [[-a, -b] for a, b in combinations(group, 2)]
+        clauses += [[-a, -b] for a, b in combinations(commanders, 2)]
+        return clauses, top
+
+    # Product encoding: map each choice to a row and column. At most one active
+    # row and one active column imply at most one selected cell.
+    nrows = len(groups)
+    ncols = max(map(len, groups))
+    rows, cols = [], []
+    for group in groups:
+        top += 1
+        rows.append(top)
+        clauses += _or_equiv(top, group)
+    for col in range(ncols):
+        col_lits = [group[col] for group in groups if col < len(group)]
+        top += 1
+        cols.append(top)
+        clauses += _or_equiv(top, col_lits)
+    clauses += [[-a, -b] for a, b in combinations(rows, 2)]
+    clauses += [[-a, -b] for a, b in combinations(cols, 2)]
+    return clauses, top
+
+
+def _alo(lits, kind, top):
+    """At-least-one encodings: one clause or a binary OR tree."""
+    if kind == "clause" or len(lits) <= 1:
+        return [list(lits)], top
+    if kind != "binary":
+        raise ValueError(f"unknown ALO encoding {kind!r}")
+    clauses = []
+    level = list(lits)
+    while len(level) > 1:
+        nxt = []
+        for i in range(0, len(level), 2):
+            if i + 1 == len(level):
+                nxt.append(level[i])
+                continue
+            top += 1
+            clauses += _or_equiv(top, level[i:i + 2])
+            nxt.append(top)
+        level = nxt
+    clauses.append(level)
+    return clauses, top
+
+
+def _product_exactly_one(lits, top):
+    """Product exactly-one encoding using one selected row and one selected column."""
+    if len(lits) <= 1:
+        return ([list(lits)] if lits else []), top
+    nrows = ceil(sqrt(len(lits)))
+    ncols = ceil(len(lits) / nrows)
+    rows, cols = [], []
+    for _ in range(nrows):
+        top += 1
+        rows.append(top)
+    for _ in range(ncols):
+        top += 1
+        cols.append(top)
+    clauses = [rows[:], cols[:]]
+    clauses += [[-a, -b] for a, b in combinations(rows, 2)]
+    clauses += [[-a, -b] for a, b in combinations(cols, 2)]
+    for index, lit in enumerate(lits):
+        row, col = divmod(index, ncols)
+        clauses += [[-lit, rows[row]], [-lit, cols[col]],
+                    [-rows[row], -cols[col], lit]]
+    for index in range(len(lits), nrows * ncols):
+        row, col = divmod(index, ncols)
+        clauses.append([-rows[row], -cols[col]])
+    return clauses, top
 
 
 def _x(n):
     """Variable of x[v,i] (v in 0..n-1, i in 1..n), numbered 1..n*n."""
     return lambda v, i: v * n + i
-
-
-def _amo(lits, kind, top):
-    """AMO clauses over lits; returns (clauses, new top variable id)."""
-    if kind == "pairwise" or len(lits) <= 1:
-        return [[-a, -b] for a, b in combinations(lits, 2)], top
-    cnf = CardEnc.atmost(lits=lits, bound=1, top_id=top, encoding=AMO_ENCODINGS[kind])
-    return cnf.clauses, max(top, cnf.nv)
 
 
 def edge_pair_clauses(graph, dists):
@@ -41,7 +134,7 @@ def edge_pair_clauses(graph, dists):
     return out
 
 
-def encode_pairwise(graph, k, amo="pairwise", edges="pairs", symmetry="none", sym=False):
+def encode_pairwise(graph, k, amo="pairwise", alo="clause", edges="pairs", symmetry="none", sym=False):
     """CNF of F_k over x[v,i] <=> f(v) = i.
 
     edges='pairs' lists one clause per forbidden label pair (Section 5.1), edges='window'
@@ -77,15 +170,25 @@ def encode_pairwise(graph, k, amo="pairwise", edges="pairs", symmetry="none", sy
     # every vertex gets exactly one label
     for v in range(n):
         lits = [x(v, i) for i in range(1, n + 1)]
-        clauses.append(lits[:])
-        cls, top = _amo(lits, amo, top)
-        clauses += cls
+        if alo == "product":
+            cls, top = _product_exactly_one(lits, top)
+            clauses += cls
+        else:
+            cls, top = _alo(lits, alo, top)
+            clauses += cls
+            cls, top = _amo(lits, amo, top)
+            clauses += cls
     # every label is used exactly once
     for i in range(1, n + 1):
         lits = [x(v, i) for v in range(n)]
-        clauses.append(lits[:])
-        cls, top = _amo(lits, amo, top)
-        clauses += cls
+        if alo == "product":
+            cls, top = _product_exactly_one(lits, top)
+            clauses += cls
+        else:
+            cls, top = _alo(lits, alo, top)
+            clauses += cls
+            cls, top = _amo(lits, amo, top)
+            clauses += cls
 
     # edge {u,v}: d_n(f(u), f(v)) <= k.  When k >= n // 2 every pair of labels is
     # within distance k, so there is nothing to add.
@@ -123,5 +226,5 @@ def encode_pairwise(graph, k, amo="pairwise", edges="pairs", symmetry="none", sy
         return lab
 
     return Encoding("pairwise", n, k, clauses, top, decode,
-                    {"main_vars": n * n, "amo": amo, "edges": edges,
+                    {"main_vars": n * n, "amo": amo, "alo": alo, "edges": edges,
                      "symmetry": symmetry, "sym": sym})

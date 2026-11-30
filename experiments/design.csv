@@ -15,9 +15,19 @@ pw_ladder_none_linear,pairwise,"{""amo"": ""ladder""}",none,linear
 pw_ladder_none_incremental,pairwise,"{""amo"": ""ladder""}",none,incremental
 pw_ladder_fix1_linear,pairwise,"{""amo"": ""ladder""}",fix1,linear
 pw_ladder_fix1_incremental,pairwise,"{""amo"": ""ladder""}",fix1,incremental
+pw_commander_none_linear,pairwise,"{""amo"": ""commander""}",none,linear
+pw_commander_none_incremental,pairwise,"{""amo"": ""commander""}",none,incremental
+pw_commander_fix1_linear,pairwise,"{""amo"": ""commander""}",fix1,linear
+pw_commander_fix1_incremental,pairwise,"{""amo"": ""commander""}",fix1,incremental
+pw_product_none_linear,pairwise,"{""amo"": ""product""}",none,linear
+pw_product_none_incremental,pairwise,"{""amo"": ""product""}",none,incremental
+pw_product_fix1_linear,pairwise,"{""amo"": ""product""}",fix1,linear
+pw_product_fix1_incremental,pairwise,"{""amo"": ""product""}",fix1,incremental
 ord_window_none_linear,order,"{""card"": ""seqcounter"", ""edges"": ""window""}",none,linear
 ord_window_fix1_linear,order,"{""card"": ""seqcounter"", ""edges"": ""window""}",fix1,linear
 ord_pairs_none_linear,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",none,linear
 ord_pairs_none_incremental,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",none,incremental
 ord_pairs_fix1_linear,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",fix1,linear
 ord_pairs_fix1_incremental,order,"{""card"": ""seqcounter"", ""edges"": ""pairs""}",fix1,incremental
+pw_alo_binary_none_linear,pairwise,"{""alo"": ""binary""}",none,linear
+pw_alo_product_none_linear,pairwise,"{""alo"": ""product""}",none,linear

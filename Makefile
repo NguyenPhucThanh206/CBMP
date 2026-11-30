@@ -8,7 +8,7 @@ COMPARE_REPS ?= 3
 COMPARE_GRAPHS ?= all
 SCALE_LIMIT ?= 60
 
-.PHONY: test ablation ablation-design ablation-screen ablation-select ablation-confirm \
+.PHONY: test cardinality ablation ablation-design ablation-screen ablation-select ablation-confirm \
 	compare compare-doc scale scale-doc report pdf
 
 # Full ablation from an empty results directory: design -> screening -> selection ->
@@ -59,8 +59,8 @@ report:
 # results/report_claims.csv and docs/report_numbers.tex from the CSVs, then compiles twice for
 # cross-references. It deliberately does not run `report`: that target rewrites docs/REPORT.md
 # and results/figures/, which are often being edited by hand. Run `make report` when the
-# figures or the markdown report need regenerating. Needs xelatex (texlive-xetex) with
-# elsarticle, and the DejaVu fonts.
+# figures or the markdown report need regenerating. Needs xelatex (texlive-xetex),
+# elsarticle, and Liberation fonts with Vietnamese glyphs.
 pdf:
 	$(PY) src/report.py --tables-only
 	cd docs && xelatex -interaction=nonstopmode -halt-on-error report.tex \
@@ -68,3 +68,7 @@ pdf:
 
 test:
 	$(PY) -m pytest -q
+
+# AMO/ALO alternatives requested in the course brief; results are isolated and resumable.
+cardinality:
+	$(PY) src/cardinality_experiments.py

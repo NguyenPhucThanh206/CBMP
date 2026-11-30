@@ -86,7 +86,7 @@ Harwell--Boeing\par}
 {\small\bfseries TÓM TẮT}\par
 \vspace{4pt}\hrule\vspace{4pt}
 \footnotesize
-Bài toán tối thiểu hóa băng thông vòng (CBMP) yêu cầu tìm cách gán nhãn song ánh cho các đỉnh của đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các cạnh là nhỏ nhất. Nghiên cứu biểu diễn bài toán quyết định $F_k$ thành SAT bằng mã hóa pairwise và mã hóa thứ tự, sau đó giải các công thức bằng CaDiCaL thông qua PySAT. Trên \cbclaim{n_graphs} đồ thị tự sinh thuộc \cbclaim{n_families} họ, mã hóa thứ tự chứng minh tối ưu cho \cbshare{n_proven_order}{n_graphs} trường hợp, trong khi pairwise chứng minh được \cbshare{n_proven_pairwise}{n_graphs}. Trung vị số mệnh đề của mã hóa thứ tự bằng \cbclaim{sz_clause_med} lần pairwise, còn số biến bằng \cbclaim{sz_var_med} lần. Nghiên cứu cũng so sánh SAT với CP-SAT, quy hoạch tuyến tính nguyên và tìm kiếm cục bộ, đồng thời đánh giá trên các ma trận thưa Harwell--Boeing. Kết quả cho thấy dạng cửa sổ của mã hóa thứ tự phù hợp với các trường hợp vừa và lớn, dù các biến phụ trợ cho ràng buộc lực lượng làm tăng nhu cầu bộ nhớ.
+Bài toán tối thiểu hóa băng thông vòng (CBMP) yêu cầu tìm cách gán nhãn song ánh cho các đỉnh của đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các cạnh là nhỏ nhất. Nghiên cứu biểu diễn bài toán quyết định $F_k$ thành SAT bằng mã hóa pairwise và mã hóa thứ tự, sau đó giải các công thức bằng CaDiCaL thông qua PySAT. Trên \cbclaim{n_graphs} đồ thị tự sinh thuộc \cbclaim{n_families} họ, mã hóa thứ tự chứng minh tối ưu cho \cbshare{n_proven_order}{n_graphs} trường hợp, trong khi pairwise chứng minh được \cbshare{n_proven_pairwise}{n_graphs}. Trung vị số mệnh đề của mã hóa thứ tự bằng \cbclaim{sz_clause_med} lần pairwise, còn số biến bằng \cbclaim{sz_var_med} lần. Nghiên cứu cũng so sánh SAT với CP-SAT, quy hoạch tuyến tính nguyên và tìm kiếm cục bộ, đồng thời đánh giá trên các ma trận thưa Harwell--Boeing. Thí nghiệm bổ sung khảo sát các mã hóa AMO sequential, bitwise, ladder, commander, product và các dạng ALO nhị phân/product; các hình thống kê được tạo bằng cnsplots. Kết quả cho thấy dạng cửa sổ của mã hóa thứ tự phù hợp với các trường hợp vừa và lớn, dù các biến phụ trợ cho ràng buộc lực lượng làm tăng nhu cầu bộ nhớ.
 \end{minipage}
 \par\vspace{8pt}\hrule\vspace{10pt}
 
@@ -96,9 +96,9 @@ CBMP là phiên bản ``vòng'' của bài toán băng thông và xuất hiện 
 thiết kế mạng; bài toán thuộc lớp NP-khó và các phương pháp thực tế chia thành ba nhóm: heuristic
 bố cục, tìm kiếm cục bộ và mô hình hoá thành bài toán tổ hợp giải chính xác \cite{diaz2002}.
 Đóng góp của đồ án là (i) hai mã hóa SAT cho $F_k$ cùng các biến thể về ràng buộc cạnh và phá
-đối xứng, (ii) đánh giá định lượng giữa chúng trên cùng một giao thức đo, (iii) so sánh với
-CP-SAT, ILP và tìm kiếm cục bộ, và (iv) chạy trên bộ Harwell--Boeing để chỉ ra giới hạn thực tế
-của kích thước CNF tăng cỡ $n^3$ trên đồ thị thưa với các cấu hình đang xét.
+đối xứng, (ii) đánh giá định lượng giữa chúng trên cùng một giao thức đo, (iii) so sánh thêm
+các lựa chọn AMO/ALO được khuyến nghị, (iv) đối chiếu với CP-SAT, ILP và tìm kiếm cục bộ,
+và (v) chạy trên bộ Harwell--Boeing để chỉ ra giới hạn thực tế của kích thước CNF trên đồ thị thưa.
 
 Phần~\ref{sec:background} định nghĩa bài toán, trình bày mô hình ILP và các nghiên cứu liên
 quan. Phần~\ref{sec:sat} mô tả hai mã hóa SAT và quy trình tìm tối ưu.
@@ -194,11 +194,12 @@ $O(n^3 + mn(n-2k))$; phần song ánh vẫn tăng cỡ $n^3$ ngay cả khi phầ
 chi phối trên đồ thị thưa. Khi $k \ge \lfloor n/2 \rfloor$, phần cạnh không sinh mệnh đề.
 Với đồ thị dày ($m = O(n^2)$) và $k$ nhỏ, tổng số mệnh đề có thể tăng tới cỡ $n^4$.
 
-Đối với ràng buộc AMO, mã nguồn hỗ trợ pairwise, sequential counter, bitwise và ladder;
-thí nghiệm loại bỏ từng thành phần có so sánh ba lựa chọn PySAT là sequential counter,
-bitwise và ladder với pairwise làm đối chứng. ALO hiện được biểu diễn trực tiếp bằng một
-mệnh đề tuyển chứa tất cả nhãn. Các lựa chọn commander, product và binary chưa được cài đặt
-hoặc đánh giá trong dự án, nên không thuộc phạm vi kết luận thực nghiệm.
+Đối với ràng buộc AMO, mã nguồn hỗ trợ pairwise, sequential counter, bitwise, ladder,
+commander và product. Các biến thể commander chia biến thành nhóm, gắn một biến chỉ huy cho
+mỗi nhóm và giới hạn nhiều nhất một nhóm được chọn; product đặt các biến vào một lưới hàng--cột,
+sau đó giới hạn nhiều nhất một hàng và một cột. ALO hỗ trợ một mệnh đề tuyển trực tiếp, cây OR
+nhị phân có biến phụ và cách gom nhóm product. Các biến phụ trong hai cách sau được ràng buộc
+tương đương với phép OR của nhóm, bảo toàn tập nghiệm trên các biến gán nhãn.
 
 \subsection{Mã hóa thứ tự}
 
@@ -301,6 +302,9 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
   \item \textbf{Loại bỏ từng thành phần:} sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs}
         đồ thị với giới hạn \cbclaim{ab_screen_limit}~s, sau đó giai đoạn xác nhận
         \cbclaim{ab_nconf} cấu hình với giới hạn \cbclaim{ab_confirm_limit}~s.
+  \item \textbf{AMO/ALO bổ sung:} tám cấu hình mã hóa đơn biến thể, ba lần lặp trên sáu đồ thị
+        đại diện, giới hạn 30~s mỗi lượt; dữ liệu và lệnh chạy được lưu riêng trong
+        \texttt{results/cardinality/} và \texttt{src/cardinality\_experiments.py}.
   \item \textbf{Quy mô:} bộ Harwell--Boeing với giới hạn \cbclaim{scale_limits}~s mỗi đồ thị;
         mỗi đồ thị có thể có nhiều dòng trong CSV và báo cáo giữ dòng tốt nhất.
   \item \textbf{Thước đo:} thời gian tường (encode + solve); tỉ lệ thời gian so với SAT trên cùng
@@ -311,10 +315,9 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
 \end{itemize}
 \end{sloppypar}
 
-Các hình trong báo cáo được sinh từ dữ liệu thực nghiệm bằng Matplotlib và lưu ở định dạng
-PDF/PNG. Thư viện \texttt{cnsplots} được giảng viên khuyến nghị nhưng chưa được tích hợp
-vào quy trình tạo hình của phiên bản này; do đó, yêu cầu sử dụng thư viện đó vẫn cần được
-hoàn tất trước khi nộp báo cáo cuối cùng.
+Các hình được sinh từ dữ liệu thực nghiệm bằng \texttt{cnsplots} cùng Matplotlib cho các
+phần tử đồ họa tùy biến, rồi lưu ở định dạng PDF/PNG. Tập lệnh tái tạo hình nằm trong
+\texttt{src/report.py}.
 
 \begin{sloppypar}
 \noindent Mọi con số dưới đây đọc từ \texttt{results/results.csv}, \texttt{results/sizes.csv},
@@ -375,6 +378,27 @@ cấu hình tốt nhất là \cbclaim{ab_best_p}, tức chưa vượt ngưỡng 
 thứ hạng nhất quán nhưng chênh lệch chưa đủ lớn để kết luận thống kê.
 
 \input{../results/tables/tab_ablation}
+
+\subsubsection{So sánh các cách mã hóa AMO và ALO}
+
+Để khảo sát các lựa chọn được khuyến nghị trong tài liệu môn học, nhóm cố định solver CaDiCaL,
+phương pháp tìm ngưỡng tăng tuyến tính, không phá đối xứng và thay đổi từng bộ mã hóa một.
+Mỗi cấu hình được chạy ba lần trên sáu đồ thị đại diện gồm path, lưới 2D, hypercube,
+caterpillar và đồ thị ngẫu nhiên. Bảng~\ref{tab:cardinality} báo cáo số lượt hoàn tất, trung vị
+thời gian và kích thước CNF tại ngưỡng tối ưu; các lượt chưa kết luận trong giới hạn 30 giây
+được giữ là chưa hoàn tất. Biến thể AMO commander/product được so với pairwise; ALO dạng cây
+nhị phân được so với mệnh đề tuyển trực tiếp, còn product dùng mã hóa chính xác-one theo hàng/cột.
+Kết quả này là thí nghiệm bổ sung trên
+bộ đại diện, không thay thế so sánh toàn bộ benchmark chính.
+
+\input{../results/tables/tab_cardinality}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.86\linewidth]{fig_cardinality.pdf}
+  \caption{Trung vị thời gian và kích thước CNF của các lựa chọn AMO/ALO trên sáu đồ thị.}
+  \label{fig:cardinality}
+\end{figure}
 
 \subsubsection{So sánh với phương pháp chính xác và heuristic}
 
@@ -481,9 +505,6 @@ kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần li
         thay đổi kết quả so sánh.
   \item Chỉ CaDiCaL được dùng cho các kết luận về thời gian SAT; solver khác có thể cho thứ hạng
         khác trên từng đồ thị.
-  \item Chưa thử các cách mã hóa AMO commander/product và ALO binary/product; các hình hiện
-        dùng Matplotlib thay vì \texttt{cnsplots}. Đây là những phần mở rộng phù hợp nếu cần
-        đáp ứng đầy đủ các khuyến nghị về thí nghiệm và trực quan hóa.
   \item Bảng $C_b^*$ đã biết chỉ có \cbshare{au_ok}{au_rows} dòng trùng bộ đồ thị tự
         sinh và \cbshare{au_scale_ok}{au_scale_rows} dòng trùng bộ Harwell--Boeing, nên
         kiểm chứng chéo không phủ toàn bộ bộ dữ liệu.
@@ -558,11 +579,13 @@ Module / thành phần & Nguồn tham khảo hoặc thư viện & Phạm vi sử
 & Giá trị tham khảo từ bài báo của Ren và cộng sự~\cite{ren2020}
 & Dùng bảng giá trị để kiểm chứng các trường hợp trùng đồ thị; tệp legacy là tham chiếu nội bộ,
   không thuộc pipeline thực nghiệm chính. \\
-\path{src/stats.py}, \path{src/report.py}, \path{src/summarize.py}
-& SciPy, pandas, Matplotlib; tài liệu tại \url{https://docs.scipy.org/},
-  \url{https://pandas.pydata.org/docs/}, \url{https://matplotlib.org/stable/}
-& Dùng API để kiểm định, xử lý CSV và vẽ hình; quy tắc tổng hợp, macro số liệu và kiểm toán
-  con số được cài đặt trong dự án. \\
+\path{src/stats.py}, \path{src/report.py}, \path{src/summarize.py},
+\path{src/cardinality_experiments.py}
+& SciPy, pandas, Matplotlib và \texttt{cnsplots}~\cite{cnsplots}; tài liệu tại
+  \url{https://docs.scipy.org/}, \url{https://pandas.pydata.org/docs/},
+  \url{https://matplotlib.org/stable/}, \url{https://cnsplots.farid.one/latest/}
+& Dùng API để kiểm định, xử lý CSV và trực quan hóa; hình số liệu dùng giao diện biểu đồ/xuất
+  tệp của \texttt{cnsplots}, các hình cấu trúc đồ thị ghép thêm phần tử Matplotlib. \\
 \end{longtable}
 }
 
@@ -579,6 +602,7 @@ python src/benchmark.py --out results      # results.csv, meta.json
 python src/summarize.py --results results  # summary.csv, sizes.csv
 python src/report.py --check               # figures, tables, report, macros
 make report                                # summarize + report
+make cardinality                           # AMO/ALO encodings, results/cardinality/
 cd docs
 xelatex report.tex                         # chay hai lan
 xelatex report.tex                         # cap nhat tham chieu
@@ -592,6 +616,9 @@ $n$ và theo bậc, cactus, bản đồ nhiệt), \texttt{results/tables/*.tex} 
 \texttt{\textbackslash cbclaim} cho từng claim), \texttt{results/report\_audit.csv} (mỗi token số
 trong mục Kết quả và Thảo luận, và việc nó có thuộc một claim đọc từ CSV hay không),
 \texttt{results/report\_claims.csv} (danh sách claim, giá trị và tệp nguồn).
+Thí nghiệm AMO/ALO có kết quả riêng trong \texttt{results/cardinality/}, bảng trong
+\texttt{results/tables/tab\_cardinality.tex}, hình trong \texttt{results/figures/fig\_cardinality.pdf}
+và hướng dẫn/số liệu tóm tắt trong \texttt{docs/CARDINALITY.md}.
 \end{sloppypar}
 
 \section{Kết quả chi tiết trên từng đồ thị tự sinh}
@@ -669,6 +696,11 @@ COIN-OR Foundation.
 National Institute of Standards and Technology.
 \newblock Matrix Market: Sparse matrix collection.
 \newblock \url{https://math.nist.gov/MatrixMarket/}.
+
+\bibitem{cnsplots}
+F. Rashidi.
+\newblock cnsplots: publication-ready scientific visualization for Python.
+\newblock Tài liệu phần mềm, \url{https://cnsplots.farid.one/latest/}.
 
 \end{thebibliography}
 }

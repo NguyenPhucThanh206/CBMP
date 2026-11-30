@@ -310,24 +310,30 @@ def _plt():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    import cnsplots as cns
+
+    cns.setup_matplotlib()
     return plt
 
 
 def _save(fig, name, paths):
-    from matplotlib import pyplot as plt
+    import cnsplots as cns
 
     paths.figures.mkdir(parents=True, exist_ok=True)
     for ext in ("pdf", "png"):
-        fig.savefig(paths.figures / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+        cns.savefig(paths.figures / f"{name}.{ext}", fig=fig, dpi=200,
+                    bbox_inches="tight")
+    import matplotlib.pyplot as plt
     plt.close(fig)
 
 
 def fig_cnf_size(sizes, paths):
     plt = _plt()
+    import cnsplots as cns
+
     fig, ax = plt.subplots(figsize=(5.2, 3.6))
-    for meth, mk in (("pairwise", "o"), ("order", "s"), ("order_pairs", "^")):
-        sub = sizes[sizes.method == meth].sort_values("n")
-        ax.scatter(sub.n, sub.n_clauses, marker=mk, s=18, label=meth)
+    cns.scatterplot(data=sizes, x="n", y="n_clauses", hue="method", style="method",
+                    s=24, ax=ax)
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("n = |V|")
@@ -380,16 +386,15 @@ def fig_circle(bench, kopt, paths):
 
 def fig_kstar(summary, kopt, max_deg, paths):
     plt = _plt()
+    import cnsplots as cns
+
     k = summary.assign(k=summary.graph.map(kopt), max_deg=summary.graph.map(max_deg))
     k = k.dropna(subset=["k"])
-    fams = list(dict.fromkeys(k.family))
-    colors = {f: f"C{i % 10}" for i, f in enumerate(fams)}
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.0, 3.6))
-    for f in fams:
-        sub = k[k.family == f].sort_values("n")
-        a1.plot(sub.n, sub.k, marker="o", ms=3.5, lw=1, color=colors[f], label=f)
-        a2.plot(sub.max_deg, sub.k, lw=0.6, color=colors[f], alpha=0.5)
-    a2.scatter(k.max_deg, k.k, s=18, c=[colors[f] for f in k.family])
+    cns.lineplot(data=k.sort_values("n"), x="n", y="k", hue="family", style="family",
+                 markers=True, dashes=False, estimator=None, errorbar=None, ax=a1)
+    cns.scatterplot(data=k, x="max_deg", y="k", hue="family", style="family",
+                    s=24, ax=a2, legend=False)
     a1.set_xlabel("n")
     a1.set_ylabel("k*")
     a1.legend(frameon=False, fontsize=7, ncol=2)
@@ -416,17 +421,14 @@ def fig_cactus(med, paths):
 
 def fig_heatmap(ratio, paths):
     plt = _plt()
-    from matplotlib.colors import LogNorm
+    import cnsplots as cns
 
     mat = ratio.to_numpy()
     fig, ax = plt.subplots(figsize=(10.0, 2.8))
-    im = ax.imshow(mat.T, aspect="auto", cmap="magma_r",
-                   norm=LogNorm(vmin=1, vmax=max(2.0, float(mat[mat == mat].max()))))
-    ax.set_xticks(range(len(ratio.index)))
-    ax.set_xticklabels(ratio.index, rotation=90, fontsize=6)
-    ax.set_yticks(range(len(ratio.columns)))
-    ax.set_yticklabels(ratio.columns, fontsize=8)
-    fig.colorbar(im, ax=ax, label="time / fastest")
+    cns.heatmapplot(ratio.T, cmap="magma_r", label="time / fastest",
+                    xlabel="instance", ylabel="method", row_cluster=False,
+                    col_cluster=False, xticklabels_rotation=90,
+                    xticklabels_fontsize=6, yticklabels_fontsize=8, ax=ax)
     fig.tight_layout()
     _save(fig, "fig_heatmap", paths)
 

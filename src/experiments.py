@@ -58,7 +58,7 @@ def design_configs():
     only run with the linear k-search.
     """
     out = []
-    for amo in ("pairwise", "seqcounter", "bitwise", "ladder"):
+    for amo in ("pairwise", "seqcounter", "bitwise", "ladder", "commander", "product"):
         for symmetry in ("none", "fix1"):
             for ksearch in ("linear", "incremental"):
                 out.append({"config_id": f"pw_{amo}_{symmetry}_{ksearch}", "encoding": "pairwise",
@@ -72,6 +72,9 @@ def design_configs():
                             "encoding": "order", "options": {"edges": edges,
                                                              "card": "seqcounter"},
                             "symmetry": symmetry, "ksearch": ksearch})
+    for alo in ("binary", "product"):
+        out.append({"config_id": f"pw_alo_{alo}_none_linear", "encoding": "pairwise",
+                    "options": {"alo": alo}, "symmetry": "none", "ksearch": "linear"})
     return {cfg["config_id"]: cfg for cfg in out}
 
 
