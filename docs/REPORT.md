@@ -1,32 +1,36 @@
 # Tối thiểu hoá băng thông vòng bằng SAT: pairwise và order encoding
 
-Báo cáo đồ án môn *Các vấn đề hiện đại trong Khoa học Máy tính*. Toàn bộ hình, bảng và số liệu được sinh bởi `src/report.py` từ các file CSV trong `results/`; báo cáo không chứa giá trị đo nào nhập tay. Ngày sinh tài liệu: 2026-11-27.
+Báo cáo đồ án môn *Các vấn đề hiện đại trong Khoa học Máy tính*. Toàn bộ hình, bảng và số liệu được sinh bởi `src/report.py` từ các file CSV trong `results/`; báo cáo không chứa giá trị đo nào nhập tay. Ngày sinh tài liệu: 2026-11-30.
 
 ## Tóm tắt
 
-Bài toán tối thiểu hoá băng thông vòng (cyclic bandwidth minimization, CBMP) hỏi cách dán nhãn 1..n cho các đỉnh của một đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các cạnh là nhỏ nhất. Chúng tôi mã hoá bài toán quyết định F_k thành SAT theo hai cách — pairwise (biến x[v,i] cho từng cặp đỉnh–nhãn) và order (biến y[v,i] cho ngưỡng, kèm ràng buộc lực lượng) — rồi giải bằng CaDiCaL qua PySAT, tăng k dần từ một cận dưới. Trên 24 đồ thị tự sinh thuộc 9 họ, order encoding chứng minh tối ưu cả 24/24 đồ thị với tổng thời gian 12.994 s, so với 266.108 s của pairwise (pairwise hoàn tất 21 đồ thị); CNF của order nhỏ hơn 0.541 lần về số mệnh đề nhưng lớn hơn về số biến. So sánh bốn mô hình trên cùng bộ đồ thị, CP-SAT chậm hơn SAT 50.38 lần (trung vị) dù chứng minh được 21/24 đồ thị; ILP chỉ chạy tới n ≤ 14; tìm kiếm cục bộ NILS nhanh nhất ở 12/24 đồ thị nhưng chỉ đúng k* ở 23/24 và không đưa ra chứng minh nào. Trên bộ Harwell–Boeing, order encoding chứng minh tối ưu 12/13 ma trận, đồ thị lớn nhất n = 100 giải xong trong 89.69 s.
+Bài toán tối thiểu hoá băng thông vòng (cyclic bandwidth minimization, CBMP) hỏi cách dán nhãn 1..n cho các đỉnh của một đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các cạnh là nhỏ nhất. Chúng tôi mã hoá bài toán quyết định F_k thành SAT theo hai cách — pairwise (biến x[v,i] cho từng cặp đỉnh–nhãn) và order (biến y[v,i] cho ngưỡng, kèm ràng buộc lực lượng) — rồi giải bằng CaDiCaL qua PySAT, tăng k dần từ một cận dưới. Trên 24 đồ thị tự sinh thuộc 9 họ, order encoding chứng minh tối ưu cả 24/24 đồ thị với tổng thời gian 12.994 s, so với 266.108 s của pairwise (pairwise hoàn tất 21 đồ thị); CNF của order nhỏ hơn 0.541 lần về số mệnh đề nhưng lớn hơn về số biến. So sánh bốn mô hình trên cùng bộ đồ thị, CP-SAT chậm hơn SAT 50.38 lần (trung vị) dù chứng minh được 21/24 đồ thị; ILP chỉ chạy tới n ≤ 14; tìm kiếm cục bộ (LS) nhanh nhất ở 12/24 đồ thị nhưng chỉ đúng k* ở 23/24; LS chỉ xác nhận tối ưu khi đạt cận dưới đã biết. Trên bộ Harwell–Boeing, order encoding chứng minh tối ưu 12/13 ma trận, đồ thị lớn nhất n = 100 giải xong trong 89.69 s.
 
 ## 1. Giới thiệu
 
 Cho đồ thị vô hướng G = (V, E) với n = |V|. Với song ánh f: V → {1..n} đặt d_n(a,b) = min(|a−b|, n−|a−b|) và CB(f) = max_{(u,v) ∈ E} d_n(f(u), f(v)). Cần tìm f cực tiểu hoá CB(f). Bài toán quyết định F_k hỏi có f với CB(f) ≤ k hay không; F_k đơn điệu theo k (nghiệm của F_k là nghiệm của F_{k+1}) và luôn SAT khi k ≥ n//2, nên cực tiểu hoá được thực hiện bằng cách tăng k từ cận dưới tới lần SAT đầu tiên.
 
-CBMP là phiên bản "vòng" của bài toán băng thông (bandwidth minimization) và xuất hiện trong bố cục mạch, xếp lịch và thiết kế mạng. Về lý thuyết nó NP-khó; các phương pháp thực tế chia thành ba nhóm: heuristic bố cục (BFS/RCM, phổ), tìm kiếm cục bộ và mô hình hoá thành bài toán tổ hợp giải chính xác. Đóng góp của đồ án là (i) hai encoding SAT cho F_k với các biến thể về ràng buộc cạnh và phá đối xứng, (ii) đánh giá định lượng giữa chúng trên cùng giao thức đo, (iii) so sánh với CP-SAT, ILP và NILS, và (iv) chạy trên bộ Harwell–Boeing để chỉ ra giới hạn thực tế của encoding O(n²).
+CBMP là phiên bản "vòng" của bài toán băng thông (bandwidth minimization) và xuất hiện trong bố cục mạch, xếp lịch và thiết kế mạng. Về lý thuyết nó NP-khó; các phương pháp thực tế chia thành ba nhóm: heuristic bố cục (BFS/RCM, phổ), tìm kiếm cục bộ và mô hình hoá thành bài toán tổ hợp giải chính xác. Đóng góp của đồ án là (i) hai encoding SAT cho F_k với các biến thể về ràng buộc cạnh và phá đối xứng, (ii) đánh giá định lượng giữa chúng trên cùng giao thức đo, (iii) so sánh với CP-SAT, ILP và LS, và (iv) chạy trên bộ Harwell–Boeing để chỉ ra giới hạn thực tế của kích thước CNF tăng cỡ n³ trên đồ thị thưa với các cấu hình đang xét.
 
 ## 2. Công trình liên quan
 
-Encoder order (threshold encoding) là cách chuẩn để đưa bài toán gán giá trị nguyên vào SAT: biến y[v,i] nói "f(v) ≤ i", tính đơn điệu cho phép suy ra mọi so sánh bằng mệnh đề hai literal, và ràng buộc hoán vị trở thành ràng buộc lực lượng trên từng ngưỡng. Các ràng buộc lực lượng được cài qua PySAT, tức các bộ đếm tuần tự và totalizer cổ điển. Encoder pairwise (biến x[v,i] cho từng nhãn) là cách đối chứng trực tiếp: nhiều biến hơn nhưng mỗi ràng buộc cạnh chỉ cần một mệnh đề cho mỗi cặp nhãn bị cấm.
+Encoder order (threshold encoding) là cách chuẩn để đưa bài toán gán giá trị nguyên vào SAT: biến y[v,i] nói "f(v) ≤ i", tính đơn điệu cho phép suy ra mọi so sánh bằng mệnh đề hai literal, và ràng buộc hoán vị trở thành ràng buộc lực lượng trên từng ngưỡng. Các ràng buộc lực lượng được cài qua PySAT, tức các bộ đếm tuần tự và totalizer cổ điển. Encoder pairwise (biến x[v,i] cho từng nhãn) là cách đối chứng trực tiếp: có n² biến chính, và mỗi ràng buộc cạnh cần một mệnh đề cho mỗi cặp nhãn bị cấm.
 
-Về công cụ, chúng tôi dùng PySAT (giao diện SAT phổ biến cho Python) với solver CaDiCaL; đối chứng là OR-Tools CP-SAT, PuLP + CBC cho ILP và một cài đặt NILS tự viết cho tìm kiếm cục bộ. Với CBMP nói riêng, tài liệu chủ yếu là các heuristic bố cục và so sánh metaheuristic; phần lớn không kèm chứng minh tối ưu, nên trong báo cáo này chúng tôi tách rõ "giá trị tốt nhất tìm được" khỏi "giá trị đã chứng minh tối ưu".
+Về công cụ, chúng tôi dùng PySAT (giao diện SAT phổ biến cho Python) với solver CaDiCaL; đối chứng là OR-Tools CP-SAT, PuLP + CBC cho ILP và tìm kiếm cục bộ tự viết (LS). Với CBMP nói riêng, tài liệu chủ yếu là các heuristic bố cục và so sánh metaheuristic; phần lớn không kèm chứng minh tối ưu, nên trong báo cáo này chúng tôi tách rõ "giá trị tốt nhất tìm được" khỏi "giá trị đã chứng minh tối ưu".
+
+Díaz và cộng sự [1] tổng quan các bài toán bố trí đồ thị, cung cấp bối cảnh cho băng thông và các biến thể. Với băng thông vòng, Ren và cộng sự [2] đề xuất NILS (new iterated local search), kết hợp tìm kiếm tabu chuyên dụng với hai kiểu nhiễu loạn để khai thác và đa dạng hóa tìm kiếm. Đây là phương pháp heuristic nhằm tìm bố trí có băng thông nhỏ; chất lượng nghiệm tìm được cần được phân biệt với chứng minh tối ưu.
+
+LS trong đồ án dùng khởi tạo greedy theo bậc, 2-swap, nhiễu loạn ngẫu nhiên và multi-start. Cài đặt này không tái hiện tìm kiếm tabu và hai cơ chế nhiễu loạn của NILS, nên kết quả ở đây chỉ áp dụng cho LS tự viết, không đánh giá hiệu năng NILS của Ren và cộng sự. Đồ án tập trung vào mã hóa SAT của F_k để kết hợp nghiệm khả thi với chứng nhận UNSAT tại ngưỡng nhỏ hơn.
 
 ## 3. Mã hoá
 
 ### 3.1. Pairwise
 
-Biến x[v,i] với v ∈ V, i ∈ 1..n; x[v,i] đúng khi f(v) = i. Mỗi đỉnh nhận đúng một nhãn (ALO + AMO), mỗi nhãn được dùng đúng một lần (AMO theo nhãn). Với cạnh (u,v), mọi cặp nhãn (a,b) với d_n(a,b) > k bị cấm bằng mệnh đề ¬x[u,a] ∨ ¬x[v,b]. Số biến là n², số mệnh đề cạnh là O(m·n·(n−2k)), nên khi k gần n/2 CNF nhỏ đi nhanh nhưng khi k nhỏ thì số mệnh đề lớn nhất trong ba encoding.
+Biến x[v,i] với v ∈ V, i ∈ 1..n; x[v,i] đúng khi f(v) = i. Mỗi đỉnh nhận đúng một nhãn (ALO + AMO), mỗi nhãn được dùng đúng một lần (ALO + AMO theo nhãn). Với cạnh (u,v), mọi cặp nhãn (a,b) với d_n(a,b) > k bị cấm bằng mệnh đề ¬x[u,a] ∨ ¬x[v,b]. Số biến là n². Khi AMO dùng pairwise, phần song ánh có 2n + 2n·C(n,2) mệnh đề; với 0 ≤ k < floor(n/2), phần cạnh có mn(n−2k−1) mệnh đề. Tổng trước phá đối xứng là 2n + 2n·C(n,2) + mn(n−2k−1), tức O(n³ + mn(n−2k)); phần song ánh vẫn tăng cỡ n³ ngay cả khi phần cạnh nhỏ và có thể chi phối trên đồ thị thưa. Khi k ≥ floor(n/2), phần cạnh không sinh mệnh đề. Với đồ thị dày (m = O(n²)) và k nhỏ, tổng số mệnh đề có thể tăng tới cỡ n⁴.
 
 ### 3.2. Order
 
-Biến y[v,i] với i = 1..n−1, y[v,0] = false và y[v,n] = true là hằng; y[v,i] đúng khi f(v) ≤ i. Đơn điệu: ¬y[v,i] ∨ y[v,i+1]. Hoán vị: tổng_v y[v,i] = i cho mọi ngưỡng i, cài bằng CardEnc.equals của PySAT (tuỳ chọn bộ đếm tuần tự hoặc totalizer). Ràng buộc cạnh có hai chế độ: `window` chỉ sinh mệnh đề cho cửa sổ nhãn bị cấm quanh mỗi nhãn (mặc định), `pairs` liệt kê đầy đủ cặp nhãn bị cấm như pairwise. Chế độ `window` nhỏ hơn nhiều nhưng phụ thuộc vào việc ràng buộc đơn điệu lan truyền đủ mạnh; vì vậy nó được kiểm chứng chéo với pairwise và với brute force trên các đồ thị nhỏ trong `tests/`.
+Biến y[v,i] với i = 1..n−1, y[v,0] = false và y[v,n] = true là hằng; y[v,i] đúng khi f(v) ≤ i. Đơn điệu: ¬y[v,i] ∨ y[v,i+1]. Hoán vị: tổng_v y[v,i] = i cho mọi ngưỡng i, cài bằng CardEnc.equals của PySAT (tuỳ chọn bộ đếm tuần tự hoặc totalizer). Với bộ đếm tuần tự mặc định, tổng số biến phụ và mệnh đề của các ràng buộc lực lượng tăng cỡ n³, dù chỉ có n(n−1) biến ngưỡng chính. Ràng buộc cạnh có hai chế độ: `window` sinh mệnh đề ép nhãn của v nằm trong cửa sổ nhãn được phép [a−k,a+k] khi f(u)=a (tính theo vòng, có xử lý tràn qua 1 và n; mặc định), `pairs` liệt kê đầy đủ cặp nhãn bị cấm như pairwise. Chế độ `window` nhỏ hơn nhiều nhưng phụ thuộc vào việc ràng buộc đơn điệu lan truyền đủ mạnh; vì vậy nó được kiểm chứng chéo với pairwise và với brute force trên các đồ thị nhỏ trong `tests/`.
 
 Hình 1 vẽ bốn labeling tối ưu trên vòng tròn nhãn: mỗi cạnh là một dây cung, màu theo d_n(f(u), f(v))/k*, nên dây cung càng sáng càng gần ngưỡng k*. Ở `path_20` và `cycle_24` mọi dây cung đều đạt k* = 1; ở `mesh2d_5x5` và `hypercube_4` chỉ một phần cạnh đạt k*.
 
@@ -91,9 +95,9 @@ Sàng lọc 22 cấu hình trên 12 đồ thị, rồi confirmation 4 cấu hìn
 
 ### 5.3. Bốn paradigm trên cùng đồ thị
 
-Bảng 4 so SAT (order, `fix1`), CP-SAT, ILP và NILS trên 24 đồ thị, 288 lần chạy. SAT chứng minh tối ưu cả 24 đồ thị; CP-SAT chứng minh 21 và dừng ở nghiệm khả thi trên 3 đồ thị trong giới hạn 20 s; ILP chạy 12 đồ thị (phần còn lại SKIPPED vì n > 14) và chứng minh 12; NILS chứng minh 18 và chỉ đưa ra cận trên ở 6 đồ thị.
+Bảng 4 so SAT (order, `fix1`), CP-SAT, ILP và LS trên 24 đồ thị, 288 lần chạy. SAT chứng minh tối ưu cả 24 đồ thị; CP-SAT chứng minh 21 và dừng ở nghiệm khả thi trên 3 đồ thị trong giới hạn 20 s; ILP chạy 12 đồ thị (phần còn lại SKIPPED vì n > 14) và chứng minh 12; LS đạt cận dưới đã biết nên xác nhận tối ưu ở 18 đồ thị, còn chỉ đưa ra cận trên ở 6 đồ thị.
 
-Tính theo trung vị thời gian mỗi đồ thị, CP-SAT chậm hơn SAT 50.38 lần (trung vị, lớn nhất 240.91) và vượt ngưỡng 1.5× ở 24 đồ thị. ILP chậm hơn SAT 221.40 lần (trung vị, lớn nhất 647.92) trên 12 đồ thị nó chạy. NILS là đối thủ thực sự về thời gian: trung vị tỉ lệ 1.31 so với SAT, lớn nhất 1167.69, nhanh nhất ở 12/24 đồ thị, và nằm trong 1.5× của phương pháp nhanh nhất ở 12 đồ thị. Đổi lại, lấy giá trị tốt nhất trong 3 lần lặp, NILS chỉ đạt k* ở 23/24 đồ thị và hụt ở 1, không có chứng minh tối ưu nào; SAT nhanh nhất ở 12 đồ thị nhưng luôn kèm chứng minh.
+Tính theo trung vị thời gian mỗi đồ thị, CP-SAT chậm hơn SAT 50.38 lần (trung vị, lớn nhất 240.91) và vượt ngưỡng 1.5× ở 24 đồ thị. ILP chậm hơn SAT 221.40 lần (trung vị, lớn nhất 647.92) trên 12 đồ thị nó chạy. LS là đối thủ thực sự về thời gian: trung vị tỉ lệ 1.31 so với SAT, lớn nhất 1167.69, nhanh nhất ở 12/24 đồ thị, và nằm trong 1.5× của phương pháp nhanh nhất ở 12 đồ thị. Đổi lại, lấy giá trị tốt nhất trong 3 lần lặp, LS chỉ đạt k* ở 23/24 đồ thị và hụt ở 1 đồ thị; LS chỉ xác nhận tối ưu khi nghiệm đạt cận dưới đã biết. SAT nhanh nhất ở 12 đồ thị nhưng luôn kèm chứng minh.
 
 | paradigm | graphs | proven | feasible | skipped | sum of medians (s) | median ratio vs sat | max ratio vs sat | fastest |
 |---|---|---|---|---|---|---|---|---|
@@ -108,7 +112,7 @@ Tính theo trung vị thời gian mỗi đồ thị, CP-SAT chậm hơn SAT 50.3
 
 ### 5.4. Quy mô: bộ Harwell–Boeing
 
-Trên 13 ma trận thưa, order encoding chứng minh tối ưu 12 đồ thị, hết giờ ở 1 đồ thị với gap 2 (k_lb = 16, k_ub = 18, giới hạn 300 s). Đồ thị lớn nhất giải xong có n = 100, chứng minh tối ưu trong 89.69 s với giới hạn 300 s. Trung vị thời gian là 15.20 s và đỉnh bộ nhớ là 70.8 MB, cho thấy với encoding O(n²) bộ nhớ là ràng buộc thực tế khi tăng n.
+Trên 13 ma trận thưa, order encoding chứng minh tối ưu 12 đồ thị, hết giờ ở 1 đồ thị với gap 2 (k_lb = 16, k_ub = 18, giới hạn 300 s). Đồ thị lớn nhất giải xong có n = 100, chứng minh tối ưu trong 89.69 s với giới hạn 300 s. Trung vị thời gian là 15.20 s và đỉnh bộ nhớ là 70.8 MB, cho thấy với kích thước CNF tăng cỡ n³, bộ nhớ là ràng buộc thực tế khi tăng n.
 
 | graph | n | m | k_lb | k_ub | gap | status | t (s) | peak (MB) | limit (s) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -128,30 +132,30 @@ Trên 13 ma trận thưa, order encoding chứng minh tối ưu 12 đồ thị, 
 
 ### 5.5. Kiểm chứng chéo
 
-Bảng Cb* chép từ bài báo có 28 dòng; 2 dòng trong số đó có lần chạy tương ứng và khớp giá trị. Với bộ Harwell–Boeing, 6 trong 28 dòng của bảng cũng khớp giá trị chứng minh được. Các dòng còn lại không có instance trong registry (caterpillar không đều cạnh của bản legacy, hoặc đồ thị chưa chạy), nên được ghi là "no run" thay vì bị coi là sai.
+Bảng Cb* chép từ bài báo của Ren và cộng sự có 28 dòng; 2 dòng trong số đó có lần chạy tương ứng và khớp giá trị. Với bộ Harwell–Boeing, 6 trong 28 dòng của bảng cũng khớp giá trị chứng minh được. Các dòng còn lại không có instance trong registry (caterpillar không đều cạnh của bản legacy, hoặc đồ thị chưa chạy), nên được ghi là "no run" thay vì bị coi là sai.
 
 ## 6. Thảo luận
 
 **Order thắng về số mệnh đề, không thắng tuyệt đối về thời gian.** CNF của order chỉ bằng 0.541 lần pairwise về số mệnh đề (trung vị) và tổng thời gian là 12.994 s so với 266.108 s của pairwise, nhưng tỉ lệ theo từng đồ thị chỉ có trung vị 0.919 và 6 đồ thị đạt mức nhanh hơn 1/1.5. Cách phát biểu đúng là order có lợi trên các đồ thị vừa và lớn, còn trên đồ thị nhỏ hai encoding gần như tương đương trong sai số đo.
 
-**Chứng minh tối ưu là thứ NILS không thay thế được.** NILS nhanh nhất ở 12/24 đồ thị và có trung vị tỉ lệ 1.31 so với SAT, nhưng sai k* ở 1 đồ thị và không có chứng minh. CP-SAT chứng minh được 21/24 đồ thị nhưng chậm hơn SAT 50.38 lần (trung vị), vượt xa ngưỡng nhiễu 1.5× ở 24 đồ thị. Vì vậy với CBMP, mô hình SAT là lựa chọn phù hợp khi cần giá trị tối ưu kèm chứng minh, còn heuristic phù hợp khi chỉ cần một bố cục tốt nhanh.
+**LS chỉ xác nhận tối ưu khi đạt cận dưới.** LS nhanh nhất ở 12/24 đồ thị và có trung vị tỉ lệ 1.31 so với SAT, nhưng không đạt k* ở 1 đồ thị; khi chưa đạt cận dưới, LS chỉ cung cấp nghiệm khả thi. CP-SAT chứng minh được 21/24 đồ thị nhưng chậm hơn SAT 50.38 lần (trung vị), vượt xa ngưỡng nhiễu 1.5× ở 24 đồ thị. Vì vậy với CBMP, mô hình SAT là lựa chọn phù hợp khi cần giá trị tối ưu kèm chứng minh, còn heuristic phù hợp khi chỉ cần một bố cục tốt nhanh.
 
 **Khác biệt nhỏ hơn ngưỡng nhiễu không nên diễn giải.** Ablation có thứ hạng nhất quán cho `ord_window_fix1_linear` (hạng trung bình 1.167, trung vị tỉ lệ 0.861) nhưng p-value Holm 0.0938 > 0.05: với 4 cấu hình và 24 đồ thị, dữ liệu chưa đủ để nói cấu hình này tốt hơn một cách có ý nghĩa thống kê. Báo cáo giữ nguyên mức phát biểu đó thay vì chọn một cấu hình "tốt nhất" như kết luận chắc chắn.
 
-**Giới hạn quy mô đến từ bậc của encoding.** Ở n = 100, CNF đã cần hàng trăm nghìn biến và mệnh đề, đỉnh bộ nhớ 70.8 MB; các ma trận lớn hơn trong bộ Harwell–Boeing không chạy nổi trong giới hạn đặt ra. Việc giảm k theo từng bước cũng làm tổng thời gian lớn hơn nhiều so với một lần giải, nên cải tiến tiếp theo nên nhắm vào tìm k bằng tìm kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần liên thông.
+**Giới hạn quy mô đến từ bậc của encoding.** Ở n = 100, CNF đã cần hàng trăm nghìn biến và mệnh đề, đỉnh bộ nhớ 70.8 MB; các ma trận lớn hơn trong bộ Harwell–Boeing không chạy nổi trong giới hạn đặt ra. Việc tăng k từ cận dưới theo từng bước trong phương pháp chính cũng làm tổng thời gian lớn hơn nhiều so với một lần giải, nên cải tiến tiếp theo nên nhắm vào tìm k bằng tìm kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần liên thông.
 
 ## 7. Hạn chế
 
-- Toàn bộ số đo đến từ một máy (12th Gen Intel(R) Core(TM) i5-12450HX), một luồng, nên không nói được gì về khả năng mở rộng theo số nhân.
+- Toàn bộ số đo đến từ một máy (12th Gen Intel(R) Core(TM) i5-12450HX), một luồng, nên không nói được gì về khả năng mở rộng theo số nhân; các tỉ lệ tốc độ có thể thay đổi khi thay đổi số luồng của solver.
 - Benchmark encoding gốc chạy trên máy khác (2 CPU, Python 3.13.18), nên so sánh tuyệt đối giữa Bảng 2 và Bảng 4 chỉ mang tính tham khảo; các tỉ lệ trong từng bảng thì nhất quán vì cùng một lần đo.
 - ILP bị giới hạn ở n ≤ 14, nên kết luận về ILP chỉ áp dụng cho đồ thị nhỏ.
-- NILS là cài đặt đơn giản (greedy theo bậc, 2-swap, perturbation, multi-start); một metaheuristic được tinh chỉnh tốt hơn có thể thu hẹp khoảng cách về thời gian.
+- LS là cài đặt đơn giản (greedy theo bậc, 2-swap, perturbation, multi-start), không phải NILS của Ren và cộng sự [2]; một metaheuristic tinh chỉnh tốt hơn có thể thay đổi kết quả so sánh.
 - Chỉ một solver SAT (CaDiCaL) được dùng cho các kết luận về thời gian; solver khác có thể cho thứ hạng khác trên từng đồ thị.
 - Bảng Cb* đã biết chỉ có 2/28 dòng trùng bộ đồ thị tự sinh và 6/28 dòng trùng bộ Harwell–Boeing, nên kiểm chứng chéo không phủ toàn bộ bộ dữ liệu.
 
 ## 8. Kết luận
 
-Order encoding với ràng buộc cạnh dạng cửa sổ và phá đối xứng `fix1` là cấu hình làm việc của đồ án: nó chứng minh tối ưu 24/24 đồ thị tự sinh và 12/13 ma trận Harwell–Boeing. Pairwise là đối chứng cần thiết để kiểm chứng tính đúng và để thấy rõ trade-off số biến–số mệnh đề. So với CP-SAT và ILP, mô hình SAT nhanh hơn nhiều bậc trên cùng giao thức đo; so với NILS, nó chậm hơn ở một nửa số đồ thị nhưng đổi lại có chứng minh tối ưu. Hướng tiếp theo là giảm chi phí tìm k, mở rộng bộ dữ liệu và thử thêm solver.
+Order encoding với ràng buộc cạnh dạng cửa sổ và phá đối xứng `fix1` là cấu hình làm việc của đồ án: nó chứng minh tối ưu 24/24 đồ thị tự sinh và 12/13 ma trận Harwell–Boeing. Pairwise là đối chứng cần thiết để kiểm chứng tính đúng và để thấy rõ trade-off số biến–số mệnh đề. So với CP-SAT và ILP, mô hình SAT nhanh hơn rõ rệt trên cùng giao thức đo một luồng, với trung vị tỉ lệ thời gian CP-SAT/SAT là 50.38 và ILP/SAT là 221.40; các tỉ lệ này phụ thuộc vào cấu hình và số luồng. So với LS, SAT chậm hơn ở một phần số đồ thị nhưng chứng minh tối ưu trên toàn bộ bộ đồ thị tự sinh. Hướng tiếp theo là giảm chi phí tìm k, mở rộng bộ dữ liệu và thử thêm solver.
 
 ## Phụ lục A. Tái lập
 
@@ -173,3 +177,9 @@ Artifact sinh ra:
 - `results/tables/tab_cnf_size.tex`, `tab_time.tex`, `tab_ablation.tex`, `tab_paradigms.tex`, `tab_hb_gap.tex`.
 - `results/report_audit.csv`: mỗi token số trong mục 5-6, số lần xuất hiện và việc nó có thuộc một claim đọc từ CSV hay không.
 - `results/report_claims.csv`: danh sách claim, giá trị và file nguồn.
+
+## Tài liệu tham khảo
+
+[1] J. Díaz, J. Petit, M. Serna. A survey of graph layout problems. *ACM Computing Surveys*, 34(3):313–356, 2002. https://doi.org/10.1145/568522.568523.
+
+[2] J. Ren, J.-K. Hao, E. Rodriguez-Tello, L. Li, K. He. A new iterated local search algorithm for the cyclic bandwidth problem. *Knowledge-Based Systems*, 203:106136, 2020. https://doi.org/10.1016/j.knosys.2020.106136.

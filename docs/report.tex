@@ -1,14 +1,58 @@
-\documentclass[preprint,12pt,a4paper]{elsarticle}
+\documentclass[10pt,a4paper]{article}
 
 \usepackage{fontspec}
-\setmainfont{DejaVu Serif}
-\setsansfont{DejaVu Sans}
-\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage{amsmath}
+\usepackage{amssymb}
+\setmainfont{texgyretermes}[
+  Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[
+  Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{texgyrecursor}[
+  Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=0.85]
+\usepackage[a4paper,top=23mm,bottom=23mm,left=23mm,right=23mm]{geometry}
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{adjustbox}   
+\usepackage{adjustbox}
+\usepackage{array,tabularx,longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr,lastpage}
+\usepackage[section]{placeins}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\makeatother
+\setlist[itemize]{leftmargin=1.6em,itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=2pt,topsep=4pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\itshape}{\thesubsubsection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\titlespacing*{\subsubsection}{0pt}{7pt}{3pt}
+\captionsetup{labelsep=colon}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Giải chính xác bài toán băng thông vòng bằng SAT}
+\fancyfoot[L]{\footnotesize Nguyễn Phúc Thành, Đặng Công Anh: Báo cáo Bài tập lớn số 2}
+\fancyfoot[R]{\footnotesize Trang \thepage/\pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\fancypagestyle{firstpage}{\fancyhead{}}
 
 \graphicspath{{../results/figures/}}
 \input{report_numbers}
@@ -16,37 +60,43 @@
 \newcommand{\cbshare}[2]{\cbclaim{#1}/\cbclaim{#2}}  
 \newcommand{\cbnoise}{\cbclaim{noise}$\times$}      
 
-\journal{Các vấn đề hiện đại trong Khoa học Máy tính}
-
 \begin{document}
 
-\begin{frontmatter}
-
-\title{Giải chính xác bài toán tối thiểu hóa băng thông vòng bằng SAT: mã hóa pairwise và mã hóa thứ tự}
-
-\author{Nguyễn Phúc Thành (240221629)}
-\author{Đặng Công Anh (24021357)}
-\address{Khoa Công nghệ Thông tin, Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội\\
-Đồ án môn học: Các vấn đề hiện đại trong Khoa học Máy tính}
-
-\begin{abstract}
+\thispagestyle{firstpage}
+\noindent{\fontsize{18}{21}\selectfont
+Giải chính xác bài toán tối thiểu hóa băng thông vòng bằng SAT:
+mã hóa pairwise và mã hóa thứ tự\par}
+\vspace{8pt}
+\noindent{\large Nguyễn Phúc Thành (24021629), Đặng Công Anh (24021357)\par}
+\vspace{4pt}
+\noindent{\footnotesize\itshape Khoa Công nghệ Thông tin, Trường Đại học Công nghệ,
+Đại học Quốc gia Hà Nội\par}
+\noindent{\footnotesize Báo cáo Bài tập lớn số 2 --- Các vấn đề hiện đại trong Khoa học Máy tính\par}
+\vspace{7pt}
+\hrule
+\vspace{7pt}
+\noindent\begin{minipage}[t]{0.25\textwidth}
+\vspace{0pt}
+{\small\bfseries THÔNG TIN BÀI VIẾT}\par
+\vspace{4pt}\hrule\vspace{4pt}
+{\footnotesize\itshape Từ khóa:}\par
+{\footnotesize
+Băng thông vòng\par
+Giải SAT\par
+Mã hóa thứ tự\par
+Bố trí đồ thị\par
+Harwell--Boeing\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.71\textwidth}
+\vspace{0pt}
+{\small\bfseries TÓM TẮT}\par
+\vspace{4pt}\hrule\vspace{4pt}
+\footnotesize
 Bài toán tối thiểu hóa băng thông vòng (CBMP) yêu cầu tìm cách gán nhãn song ánh cho các đỉnh của đồ thị vô hướng sao cho khoảng cách vòng lớn nhất trên các cạnh là nhỏ nhất. Nghiên cứu biểu diễn bài toán quyết định $F_k$ thành SAT bằng mã hóa pairwise và mã hóa thứ tự, sau đó giải các công thức bằng CaDiCaL thông qua PySAT. Trên \cbclaim{n_graphs} đồ thị tự sinh thuộc \cbclaim{n_families} họ, mã hóa thứ tự chứng minh tối ưu cho \cbshare{n_proven_order}{n_graphs} trường hợp, trong khi pairwise chứng minh được \cbshare{n_proven_pairwise}{n_graphs}. Trung vị số mệnh đề của mã hóa thứ tự bằng \cbclaim{sz_clause_med} lần pairwise, còn số biến bằng \cbclaim{sz_var_med} lần. Nghiên cứu cũng so sánh SAT với CP-SAT, quy hoạch tuyến tính nguyên và tìm kiếm cục bộ, đồng thời đánh giá trên các ma trận thưa Harwell--Boeing. Kết quả cho thấy dạng cửa sổ của mã hóa thứ tự phù hợp với các trường hợp vừa và lớn, dù các biến phụ trợ cho ràng buộc lực lượng làm tăng nhu cầu bộ nhớ.
-\end{abstract}
-
-\begin{keyword}
-Tối thiểu hóa băng thông vòng \sep Giải SAT \sep Mã hóa thứ tự \sep Bố trí đồ thị \sep Harwell--Boeing
-\end{keyword}
-
-\end{frontmatter}
+\end{minipage}
+\par\vspace{8pt}\hrule\vspace{10pt}
 
 \section{Giới thiệu}
-
-Cho đồ thị vô hướng $G = (V, E)$ với $n = |V|$. Với song ánh $f\colon V \to \{1..n\}$, đặt
-$d_n(a,b) = \min(|a-b|,\, n - |a-b|)$ và $CB(f) = \max_{\{u,v\} \in E} d_n(f(u), f(v))$. Cần tìm
-$f$ cực tiểu hoá $CB(f)$. Bài toán quyết định $F_k$ hỏi có tồn tại $f$ với $CB(f) \le k$ hay
-không. Vì $F_k$ đơn điệu theo $k$ (nghiệm của $F_k$ là nghiệm của $F_{k+1}$) và luôn SAT khi
-$k \ge \lfloor n/2 \rfloor$, cực tiểu hoá được thực hiện bằng cách tăng $k$ từ một cận dưới tới
-lần SAT đầu tiên; UNSAT tại $k-1$ cùng SAT tại $k$ là chứng nhận $k$ tối ưu.
 
 CBMP là phiên bản ``vòng'' của bài toán băng thông và xuất hiện trong bố cục mạch, xếp lịch và
 thiết kế mạng; bài toán thuộc lớp NP-khó và các phương pháp thực tế chia thành ba nhóm: heuristic
@@ -54,44 +104,112 @@ bố cục, tìm kiếm cục bộ và mô hình hoá thành bài toán tổ h�
 Đóng góp của đồ án là (i) hai mã hóa SAT cho $F_k$ cùng các biến thể về ràng buộc cạnh và phá
 đối xứng, (ii) đánh giá định lượng giữa chúng trên cùng một giao thức đo, (iii) so sánh với
 CP-SAT, ILP và tìm kiếm cục bộ, và (iv) chạy trên bộ Harwell--Boeing để chỉ ra giới hạn thực tế
-của encoding $O(n^2)$.
+của kích thước CNF tăng cỡ $n^3$ trên đồ thị thưa với các cấu hình đang xét.
+
+Phần~\ref{sec:background} định nghĩa bài toán, trình bày mô hình ILP và các nghiên cứu liên
+quan. Phần~\ref{sec:sat} mô tả hai mã hóa SAT và quy trình tìm tối ưu.
+Phần~\ref{sec:experiments} trình bày thiết lập, kết quả và thảo luận thực nghiệm;
+Phần~\ref{sec:conclusion} đưa ra kết luận. Các phần cuối khai báo nguồn module, hướng dẫn
+tái lập và phân công công việc của nhóm.
 
 \section{Cơ sở bài toán}
+\label{sec:background}
 
-\subsection{Định nghĩa bài toán}
+\subsection{Định nghĩa bài toán và mô hình ILP}
+
+Cho đồ thị vô hướng đơn $G=(V,E)$ với $n=|V|$, $m=|E|$. Mỗi đỉnh nhận một nhãn
+phân biệt trong $\{1,\ldots,n\}$. Khoảng cách vòng và băng thông của song ánh $f$ được định nghĩa bởi
+\begin{equation}
+  d_n(a,b)=\min\{|a-b|,\,n-|a-b|\},\qquad
+  CB(f)=\max_{\{u,v\}\in E}d_n(f(u),f(v)).
+  \label{eq:cb}
+\end{equation}
+Mục tiêu là tìm $k^*=\min_f CB(f)$; quy ước $CB(f)=0$ nếu không có cạnh.
+Bài toán quyết định $F_k$ hỏi có tồn tại $f$ với $CB(f)\le k$ hay không.
+Do $F_k$ đơn điệu theo $k$ và luôn SAT khi $k\ge\lfloor n/2\rfloor$, có thể tăng $k$
+từ cận dưới tới lần SAT đầu tiên. SAT tại $k$ cùng UNSAT tại $k-1$, hoặc một cận dưới
+bằng $k$, xác nhận giá trị tối ưu.
+
+Mô hình ILP đối chứng dùng biến nhị phân $x_{v,i}$ biểu diễn $f(v)=i$ và biến nguyên $k$.
+Với $L$ là cận dưới hợp lệ và $M=n$, mô hình trong \texttt{src/baselines/mip.py} là
+\begin{align}
+  \min\quad & k, \label{eq:ilp-objective}\\
+  \text{s.t.}\quad & \sum_{i=1}^{n}x_{v,i}=1 && \forall v\in V,\\
+  & \sum_{v\in V}x_{v,i}=1 && \forall i=1,\ldots,n,\\
+  & k\ge d_n(a,b)-M(2-x_{u,a}-x_{v,b})
+    && \forall\{u,v\}\in E,\ a,b:\ d_n(a,b)>L,\\
+  & x_{v,i}\in\{0,1\},\quad k\in\mathbb{Z},\quad L\le k\le\lfloor n/2\rfloor.
+\end{align}
+Khi cả hai biến gán nhãn bằng $1$, ràng buộc cạnh buộc $k\ge d_n(a,b)$; các trường hợp
+khác được nới lỏng bởi $M$. Những cặp có $d_n(a,b)\le L$ đã được bảo đảm bởi $k\ge L$.
+Mô hình được giải bằng PuLP và CBC; giới hạn kích thước được nêu trong phần thực nghiệm.
+
+\subsection{Biểu diễn SAT và công cụ giải}
 
 Mã hóa thứ tự (mã hóa ngưỡng) là cách chuẩn để đưa bài toán gán giá trị nguyên vào SAT: biến
 $y_{v,i}$ phát biểu ``$f(v) \le i$'', tính đơn điệu cho phép suy ra mọi so sánh bằng mệnh đề hai
 literal, và ràng buộc hoán vị trở thành ràng buộc lực lượng trên từng ngưỡng
 \cite{crawford1994}. Các ràng buộc lực lượng ở đây được cài qua PySAT \cite{pysat}, tức bộ đếm
 tuần tự và totalizer cổ điển. Mã hóa pairwise (biến $x_{v,i}$ cho từng nhãn) là cách đối chứng
-trực tiếp: nhiều biến hơn nhưng mỗi ràng buộc cạnh chỉ cần một mệnh đề cho mỗi cặp nhãn bị cấm.
+trực tiếp: có $n^2$ biến chính, và mỗi ràng buộc cạnh cần một mệnh đề cho mỗi cặp nhãn bị cấm.
 
 Về công cụ, chúng tôi dùng PySAT với solver CaDiCaL \cite{cadical}; đối chứng là OR-Tools CP-SAT
-\cite{ortools}, PuLP + CBC cho ILP \cite{pulp} và một cài đặt NILS tự viết cho tìm kiếm cục bộ.
+\cite{ortools}, PuLP + CBC cho ILP \cite{pulp} và tìm kiếm cục bộ tự viết (LS).
 Với CBMP nói riêng, tài liệu chủ yếu là các heuristic bố cục và so sánh metaheuristic; phần lớn
 không kèm chứng minh tối ưu, nên báo cáo tách rõ ``giá trị tốt nhất tìm được'' khỏi ``giá trị đã
 chứng minh tối ưu''. Bộ ma trận thưa dùng ở mục~\ref{sec:hb} là Harwell--Boeing \cite{duff1989}.
 
 \subsection{Các nghiên cứu liên quan}
 
+D\'iaz và cộng sự~\cite{diaz2002} tổng quan các bài toán bố trí đồ thị, cung cấp bối cảnh cho
+việc nghiên cứu băng thông và các biến thể. Với băng thông vòng, Ren và cộng sự~\cite{ren2020}
+đề xuất NILS (new iterated local search), kết hợp tìm kiếm tabu chuyên dụng với hai kiểu
+nhiễu loạn để khai thác và đa dạng hóa tìm kiếm. Đây là phương pháp heuristic nhằm tìm bố trí
+có băng thông nhỏ; chất lượng nghiệm tìm được cần được phân biệt với chứng minh tối ưu.
+
+LS trong đồ án dùng khởi tạo greedy theo bậc, hoán đổi hai nhãn (2-swap), nhiễu loạn ngẫu nhiên
+và nhiều lần khởi tạo (multi-start). Cài đặt này không tái hiện tìm kiếm tabu và hai cơ chế
+nhiễu loạn của NILS, nên kết quả so sánh ở đây chỉ áp dụng cho LS tự viết, không đánh giá hiệu
+năng thuật toán NILS của Ren và cộng sự. Khác với hướng heuristic đó, đồ án tập trung vào
+mã hóa SAT của $F_k$ để kết hợp nghiệm khả thi với chứng nhận UNSAT tại ngưỡng nhỏ hơn.
+
 \section{Phương pháp giải chính xác bằng SAT}
+\label{sec:sat}
+
+\subsection{Tổng quan mã hóa và chứng nhận tối ưu}
+
+Với ngưỡng $k$ cố định, công thức gồm phần gán nhãn, phần bảo đảm song ánh, phần cạnh
+và phần phá đối xứng tùy chọn:
+\begin{equation}
+  F_k=F_{\mathrm{assign}}\land F_{\mathrm{bijection}}
+      \land F_{\mathrm{edge}}(k)\land F_{\mathrm{sym}}.
+\end{equation}
+Một mô hình SAT được giải mã thành song ánh rồi kiểm tra lại bằng khoảng cách vòng trong
+Phương trình~\eqref{eq:cb}. UNSAT loại trừ toàn bộ cách gán nhãn ở ngưỡng đang xét;
+TIMEOUT chỉ cho biết chưa kết luận được trong ngân sách thời gian.
 
 \subsection{Mã hóa pairwise}
 
 Biến $x_{v,i}$ với $v \in V$, $i \in 1..n$; $x_{v,i}$ đúng khi $f(v) = i$. Mỗi đỉnh nhận đúng
-một nhãn (ALO + AMO) và mỗi nhãn được dùng đúng một lần (AMO theo nhãn). Với cạnh $\{u,v\}$, mọi
+một nhãn (ALO + AMO) và mỗi nhãn được dùng đúng một lần (ALO + AMO theo nhãn). Với cạnh $\{u,v\}$, mọi
 cặp nhãn $(a,b)$ với $d_n(a,b) > k$ bị cấm bằng mệnh đề $\neg x_{u,a} \vee \neg x_{v,b}$. Số biến
-là $n^2$; số mệnh đề cạnh là $O(m \cdot n \cdot (n-2k))$, nên CNF nhỏ đi nhanh khi $k$ gần $n/2$
-nhưng khi $k$ nhỏ thì đây là cách mã hóa có nhiều mệnh đề nhất trong ba cách mã hóa được so sánh.
+là $n^2$. Khi AMO dùng pairwise, phần song ánh có $2n + 2n\binom{n}{2}$ mệnh đề; với
+$0 \le k < \lfloor n/2 \rfloor$, phần cạnh có $mn(n-2k-1)$ mệnh đề. Tổng số mệnh đề trước
+phá đối xứng là $2n + 2n\binom{n}{2} + mn(n-2k-1)$, tức
+$O(n^3 + mn(n-2k))$; phần song ánh vẫn tăng cỡ $n^3$ ngay cả khi phần cạnh nhỏ và có thể
+chi phối trên đồ thị thưa. Khi $k \ge \lfloor n/2 \rfloor$, phần cạnh không sinh mệnh đề.
+Với đồ thị dày ($m = O(n^2)$) và $k$ nhỏ, tổng số mệnh đề có thể tăng tới cỡ $n^4$.
 
 \subsection{Mã hóa thứ tự}
 
 Biến $y_{v,i}$ với $i = 1..n-1$, cùng hai hằng $y_{v,0} = \bot$ và $y_{v,n} = \top$; $y_{v,i}$
 đúng khi $f(v) \le i$. Đơn điệu: $\neg y_{v,i} \vee y_{v,i+1}$. Hoán vị: $\sum_v y_{v,i} = i$ cho
 mọi ngưỡng $i$, cài bằng \texttt{CardEnc.equals} của PySAT (tuỳ chọn bộ đếm tuần tự hoặc
-totalizer). Ràng buộc cạnh có hai chế độ: \texttt{window} chỉ sinh mệnh đề cho cửa sổ nhãn bị cấm
-quanh mỗi nhãn (mặc định), \texttt{pairs} liệt kê đầy đủ cặp nhãn bị cấm như pairwise. Chế độ
+totalizer). Với bộ đếm tuần tự mặc định, tổng số biến phụ và mệnh đề của các ràng buộc lực
+lượng tăng cỡ $n^3$, dù chỉ có $n(n-1)$ biến ngưỡng chính. Ràng buộc cạnh có hai chế độ:
+\texttt{window} sinh mệnh đề ép nhãn của $v$ nằm trong cửa sổ nhãn được phép $[a-k,a+k]$
+khi $f(u)=a$ (tính theo vòng, có xử lý tràn qua $1$ và $n$; mặc định), còn \texttt{pairs}
+liệt kê đầy đủ cặp nhãn bị cấm như pairwise. Chế độ
 \texttt{window} nhỏ hơn nhiều nhưng phụ thuộc vào việc ràng buộc đơn điệu lan truyền đủ mạnh, nên
 nó được kiểm chứng chéo với pairwise và với brute force trên các đồ thị nhỏ trong \texttt{tests/}.
 
@@ -114,6 +232,30 @@ $n \le 5$ sau khi chuẩn hoá theo nhóm quay/phản chiếu. Cực tiểu hoá
 đầu từ cận dưới (bậc, mật độ, quả cầu, đồ thị con) và tăng $k$ cho tới SAT đầu tiên. Biến thể
 incremental dùng lại một solver và thêm mệnh đề khi giảm $k$.
 
+Quy trình chính được trình bày trong Bảng~\ref{tab:procedure}. Cận dưới bậc là
+$\lceil\Delta(G)/2\rceil$: các láng giềng của một đỉnh phải chiếm các vị trí phân biệt
+trong tối đa $2k$ nhãn quanh nó. Cài đặt kết hợp cận bậc với các cận mật độ, quả cầu và
+đồ thị con trong \texttt{src/bounds.py}. Biến thể incremental đi theo chiều giảm $k$ và
+chỉ bổ sung các ràng buộc cạnh phù hợp; kết quả chính dùng chuỗi tăng $k$ từ cận dưới.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Quy trình giải chính xác bằng tìm kiếm tuyến tính tăng ngưỡng.}
+  \label{tab:procedure}
+  \begin{tabularx}{\linewidth}{@{}rX@{}}
+    \toprule
+    Bước & Thao tác \\
+    \midrule
+    1 & Tính cận dưới hợp lệ $L$ và đặt $k\gets L$. \\
+    2 & Dựng $F_k$ theo pairwise hoặc order và gọi solver trong giới hạn thời gian. \\
+    3 & Nếu SAT: giải mã, kiểm tra song ánh và $CB(f)\le k$; trả về nghiệm tối ưu do mọi
+        ngưỡng nhỏ hơn đã bị loại bằng cận dưới hoặc UNSAT. \\
+    4 & Nếu UNSAT: đặt $k\gets k+1$ và quay lại bước 2. \\
+    5 & Nếu hết giờ: ghi TIMEOUT và các cận hiện có; chưa xác nhận tối ưu. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
 \subsection{Kích thước CNF tại \texorpdfstring{$k^*$}{k*}}
 
 Bảng~\ref{tab:cnf} và Hình~\ref{fig:cnf} so kích thước CNF của ba cách mã hóa tại cùng giá trị
@@ -135,6 +277,7 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
 \end{figure}
 
 \section{Thực nghiệm tính toán}
+\label{sec:experiments}
 
 \subsection{Thiết lập thực nghiệm}
 
@@ -155,7 +298,7 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
   \item \textbf{Benchmark encoding:} giới hạn \cbclaim{bench_limit}~s cho mỗi lần giải $F_k$,
         chạy trên máy \cbclaim{bench_cpus} CPU với Python \cbclaim{py_bench}; thời gian của một
         phương pháp trên một đồ thị là tổng thời gian chuỗi $F_k$ từ cận dưới tới $k^*$.
-  \item \textbf{loại bỏ từng thành phần:} sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs}
+  \item \textbf{Loại bỏ từng thành phần:} sàng lọc \cbclaim{ab_nscreen} cấu hình trên \cbclaim{ab_screen_graphs}
         đồ thị với giới hạn \cbclaim{ab_screen_limit}~s, sau đó giai đoạn xác nhận
         \cbclaim{ab_nconf} cấu hình với giới hạn \cbclaim{ab_confirm_limit}~s.
   \item \textbf{Quy mô:} bộ Harwell--Boeing với giới hạn \cbclaim{scale_limits}~s mỗi đồ thị;
@@ -174,6 +317,17 @@ $k = \cbclaim{sz_big_k}$ với \cbclaim{sz_big_vars} biến và \cbclaim{sz_big_
 \texttt{results/scale/results.csv} và các tệp meta tương ứng; \texttt{python src/report.py
 --check} kiểm tra điều đó, và các bảng/hình ở đây được sinh từ cùng các tệp ấy.
 \end{sloppypar}
+
+\subsection{Câu hỏi và nguyên tắc đánh giá}
+
+Thực nghiệm trả lời ba câu hỏi: (i) order giảm kích thước CNF và thời gian so với pairwise
+đến mức nào; (ii) lựa chọn ràng buộc cạnh, phá đối xứng và tìm $k$ ảnh hưởng ra sao;
+(iii) SAT so với CP-SAT, ILP và LS như thế nào về thời gian, chất lượng nghiệm và khả năng
+chứng minh tối ưu. Các bảng kích thước được đo tại cùng $k^*$ để tránh so CNF ở hai ngưỡng
+khác nhau. Trong bảng thời gian, trường hợp hết giờ là quan sát bị giới hạn bởi ngân sách,
+không phải thời gian hoàn tất; SKIPPED là chưa chạy. Với LS, giá trị nghiệm là cận trên,
+chỉ được ghi tối ưu khi chạm cận dưới đã biết. Tỉ lệ tốc độ được tính theo từng đồ thị
+rồi lấy trung vị, không thay thế bằng tỉ lệ hai tổng thời gian.
 
 \subsection{Kết quả}
 
@@ -219,21 +373,23 @@ thứ hạng nhất quán nhưng chênh lệch chưa đủ lớn để kết lu�
 
 \subsubsection{So sánh với phương pháp chính xác và heuristic}
 
-Bảng~\ref{tab:par} so SAT (order, \texttt{fix1}), CP-SAT, ILP và NILS trên \cbclaim{cp_n} đồ thị
+Bảng~\ref{tab:par} so SAT (order, \texttt{fix1}), CP-SAT, ILP và LS trên \cbclaim{cp_n} đồ thị
 với \cbclaim{cp_runs} lần chạy. SAT chứng minh tối ưu cả \cbclaim{cp_sat_proven} đồ thị; CP-SAT
 chứng minh \cbclaim{cp_cpsat_proven} và dừng ở nghiệm khả thi trên \cbclaim{cp_cpsat_feas} đồ thị
 trong giới hạn \cbclaim{compare_limit}~s; ILP chạy \cbclaim{cp_mip_graphs} đồ thị (phần còn lại
-SKIPPED vì $n > \cbclaim{mip_maxn}$) và chứng minh \cbclaim{cp_mip_proven}; NILS chứng minh
-\cbclaim{cp_local_search_proven} và chỉ đưa ra cận trên ở \cbclaim{cp_local_search_feas} đồ thị.
+SKIPPED vì $n > \cbclaim{mip_maxn}$) và chứng minh \cbclaim{cp_mip_proven}; LS đạt cận dưới đã
+biết nên xác nhận tối ưu ở \cbclaim{cp_local_search_proven} đồ thị, còn chỉ đưa ra cận trên
+ở \cbclaim{cp_local_search_feas} đồ thị.
 
 Tính theo trung vị thời gian mỗi đồ thị, CP-SAT chậm hơn SAT \cbclaim{cp_cpsat_rmed} lần (trung
 vị, lớn nhất \cbclaim{cp_cpsat_rmax}) và vượt ngưỡng \cbnoise ở
 \cbclaim{cp_cpsat_slower} đồ thị. ILP chậm hơn SAT \cbclaim{cp_mip_rmed} lần (trung vị, lớn nhất
-\cbclaim{cp_mip_rmax}) trên \cbclaim{cp_mip_graphs} đồ thị nó chạy. NILS là đối thủ thực sự về
+\cbclaim{cp_mip_rmax}) trên \cbclaim{cp_mip_graphs} đồ thị nó chạy. LS là đối thủ thực sự về
 thời gian: trung vị tỉ lệ \cbclaim{cp_local_search_rmed} so với SAT, lớn nhất
 \cbclaim{cp_local_search_rmax}, nhanh nhất ở \cbshare{cp_local_search_fast}{cp_n} đồ thị,
 và nằm trong \cbnoise của phương pháp nhanh nhất ở \cbclaim{cp_ls_within} đồ thị.
-Đổi lại, lấy giá trị tốt nhất qua các lần lặp, NILS chỉ đạt $k^*$ ở \cbshare{cp_ls_ok}{cp_n} đồ thị và hụt ở \cbclaim{cp_ls_bad} đồ thị, không có chứng minh tối ưu nào.
+Đổi lại, lấy giá trị tốt nhất qua các lần lặp, LS chỉ đạt $k^*$ ở \cbshare{cp_ls_ok}{cp_n} đồ thị
+và hụt ở \cbclaim{cp_ls_bad} đồ thị; LS chỉ xác nhận tối ưu khi nghiệm đạt cận dưới đã biết.
 
 \input{../results/tables/tab_paradigms}
 
@@ -259,19 +415,19 @@ giờ ở \cbclaim{sc_timeout} đồ thị với gap \cbclaim{sc_worst_gap} ($k_
 $k_{ub} = \cbclaim{sc_worst_ub}$, giới hạn \cbclaim{sc_worst_limit}~s). Đồ thị lớn nhất giải xong
 có $n = \cbclaim{sc_big_n}$, chứng minh tối ưu trong \cbclaim{sc_big_t}~s với giới hạn
 \cbclaim{sc_big_limit}~s. Trung vị thời gian là \cbclaim{sc_med_t}~s và đỉnh bộ nhớ là
-\cbclaim{sc_peak}~MB, cho thấy với encoding $O(n^2)$ bộ nhớ là ràng buộc thực tế khi tăng $n$.
+\cbclaim{sc_peak}~MB, cho thấy với kích thước CNF tăng cỡ $n^3$, bộ nhớ là ràng buộc thực tế khi tăng $n$.
 
 \input{../results/tables/tab_hb_gap}
 
 \subsubsection{Đối chiếu với các giá trị đã công bố}
 
-Bảng $C_b^*$ chép từ bài báo có \cbclaim{au_rows} dòng; \cbclaim{au_ok} dòng trong số đó có lần
+Bảng $C_b^*$ chép từ bài báo của Ren và cộng sự~\cite{ren2020} có \cbclaim{au_rows} dòng; \cbclaim{au_ok} dòng trong số đó có lần
 chạy tương ứng và khớp giá trị. Với bộ Harwell--Boeing, \cbclaim{au_scale_ok} trong
 \cbclaim{au_scale_rows} dòng của bảng cũng khớp giá trị chứng minh được. Các dòng còn lại không có
 instance trong registry (caterpillar không đều cạnh của bản legacy, hoặc đồ thị chưa chạy), nên
 được ghi là ``no run'' thay vì bị coi là sai.
 
-\section{Thảo luận}
+\subsection{Thảo luận kết quả}
 
 \textbf{Order thắng về số mệnh đề, không thắng tuyệt đối về thời gian.} CNF của order chỉ bằng
 \cbclaim{sz_clause_med} lần pairwise về số mệnh đề (trung vị) và tổng thời gian là
@@ -280,15 +436,16 @@ thị chỉ có trung vị \cbclaim{r_order_med} và \cbclaim{r_order_faster} đ
 $1/\cbclaim{noise}$. Cách phát biểu đúng là order có lợi trên các đồ thị vừa và lớn, còn trên đồ
 thị nhỏ hai cách mã hóa gần như tương đương trong sai số đo.
 
-\textbf{Chứng minh tối ưu là thứ NILS không thay thế được.} NILS nhanh nhất ở
+\textbf{LS chỉ xác nhận tối ưu khi đạt cận dưới.} LS nhanh nhất ở
 \cbshare{cp_local_search_fast}{cp_n} đồ thị và có trung vị tỉ lệ \cbclaim{cp_local_search_rmed}
-so với SAT, nhưng sai $k^*$ ở \cbclaim{cp_ls_bad} đồ thị và không có chứng minh. CP-SAT chứng
+so với SAT, nhưng không đạt $k^*$ ở \cbclaim{cp_ls_bad} đồ thị; khi chưa đạt cận dưới, LS chỉ
+cung cấp nghiệm khả thi. CP-SAT chứng
 minh được \cbshare{cp_cpsat_proven}{cp_n} đồ thị nhưng chậm hơn SAT
 \cbclaim{cp_cpsat_rmed} lần (trung vị), vượt xa ngưỡng nhiễu \cbnoise ở
 \cbclaim{cp_cpsat_slower} đồ thị. Vì vậy với CBMP, mô hình SAT là lựa chọn phù hợp khi cần giá
 trị tối ưu kèm chứng minh, còn heuristic phù hợp khi chỉ cần một bố cục tốt nhanh.
 
-\textbf{Khác biệt nhỏ hơn ngưỡng nhiễu không nên diễn giải.} loại bỏ từng thành phần có thứ hạng nhất quán cho
+\textbf{Khác biệt nhỏ hơn ngưỡng nhiễu không nên diễn giải.} Thí nghiệm loại bỏ từng thành phần có thứ hạng nhất quán cho
 \texttt{\cbclaim{ab_best_id}} (hạng trung bình \cbclaim{ab_best_rank}, trung vị tỉ lệ
 \cbclaim{ab_best_rmed}) nhưng p-value Holm \cbclaim{ab_best_p} $> \alpha = \cbclaim{alpha}$: với
 \cbclaim{ab_nconf} cấu hình và \cbclaim{n_graphs} đồ thị, dữ liệu chưa đủ để nói cấu hình này tốt
@@ -297,23 +454,26 @@ hơn một cách có ý nghĩa thống kê. Báo cáo giữ nguyên mức phát 
 
 \textbf{Giới hạn quy mô đến từ bậc của encoding.} Ở $n = \cbclaim{sc_big_n}$, CNF đã cần hàng
 trăm nghìn biến và mệnh đề, đỉnh bộ nhớ \cbclaim{sc_peak}~MB; các ma trận lớn hơn trong bộ
-Harwell--Boeing không chạy nổi trong giới hạn đặt ra. Việc giảm $k$ theo từng bước cũng làm tổng
+Harwell--Boeing không chạy nổi trong giới hạn đặt ra. Việc tăng $k$ từ cận dưới theo từng bước
+trong phương pháp chính cũng làm tổng
 thời gian lớn hơn nhiều so với một lần giải, nên cải tiến tiếp theo nên nhắm vào tìm $k$ bằng tìm
 kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần liên thông.
 
-\section{Hạn chế}
+\subsection{Hạn chế và phạm vi kết luận}
 
 \begin{itemize}
   \item Toàn bộ số đo ở mục~\ref{sec:hb} và phần so sánh bốn paradigm đến từ một máy
-        (\cbclaim{machine}), một luồng, nên không nói được gì về khả năng mở rộng theo số nhân.
+        (\cbclaim{machine}), một luồng, nên không nói được gì về khả năng mở rộng theo số nhân;
+        các tỉ lệ tốc độ có thể thay đổi khi thay đổi số luồng của solver.
   \item Benchmark encoding gốc chạy trên máy khác (\cbclaim{bench_cpus} CPU, Python
         \cbclaim{py_bench}), nên so sánh tuyệt đối giữa bảng thời gian encoding và bảng bốn
         paradigm chỉ mang tính tham khảo; các tỉ lệ trong từng bảng thì nhất quán vì cùng một lần
         đo.
   \item ILP bị giới hạn ở $n \le \cbclaim{mip_maxn}$, nên kết luận về ILP chỉ áp dụng cho đồ thị
         nhỏ.
-  \item NILS là cài đặt đơn giản (greedy theo bậc, 2-swap, perturbation, multi-start); một
-        metaheuristic tinh chỉnh tốt hơn có thể thu hẹp khoảng cách về thời gian.
+  \item LS là cài đặt đơn giản (greedy theo bậc, 2-swap, perturbation, multi-start), không phải
+        NILS của Ren và cộng sự~\cite{ren2020}; một metaheuristic tinh chỉnh tốt hơn có thể
+        thay đổi kết quả so sánh.
   \item Chỉ CaDiCaL được dùng cho các kết luận về thời gian SAT; solver khác có thể cho thứ hạng
         khác trên từng đồ thị.
   \item Bảng $C_b^*$ đã biết chỉ có \cbshare{au_ok}{au_rows} dòng trùng bộ đồ thị tự
@@ -322,14 +482,77 @@ kiếm nhị phân có cận, hoặc vào tiền xử lý tách thành phần li
 \end{itemize}
 
 \section{Kết luận}
+\label{sec:conclusion}
 
 Mã hóa thứ tự với ràng buộc cạnh dạng cửa sổ và phá đối xứng \texttt{fix1} là cấu hình làm việc
 của đồ án: nó chứng minh tối ưu \cbshare{n_proven_order}{n_graphs} đồ thị tự sinh và
 \cbshare{sc_opt}{sc_n} ma trận Harwell--Boeing. Pairwise là đối chứng cần thiết để kiểm
 chứng tính đúng và để thấy rõ trade-off số biến--số mệnh đề. So với CP-SAT và ILP, mô hình SAT
-nhanh hơn nhiều bậc trên cùng giao thức đo; so với NILS, nó chậm hơn ở một phần số đồ thị nhưng
-đổi lại có chứng minh tối ưu. Hướng tiếp theo là giảm chi phí tìm $k$, mở rộng bộ dữ liệu và thử
+nhanh hơn rõ rệt trên cùng giao thức đo một luồng, với trung vị tỉ lệ thời gian CP-SAT/SAT là
+\cbclaim{cp_cpsat_rmed} và ILP/SAT là \cbclaim{cp_mip_rmed}; các tỉ lệ này phụ thuộc vào cấu
+hình và số luồng. So với LS, SAT chậm hơn ở một phần số đồ thị nhưng chứng minh tối ưu trên
+toàn bộ bộ đồ thị tự sinh. Hướng tiếp theo là giảm chi phí tìm $k$, mở rộng bộ dữ liệu và thử
 thêm solver.
+
+\section*{Khai báo nguồn tham khảo và các module sử dụng}
+\label{sec:sources}
+
+Nhóm sử dụng các công cụ và tài liệu ngoài dự án ở các vị trí dưới đây. Việc xây dựng
+mô hình CBMP, gọi API, giải mã và kiểm tra nghiệm được phân biệt với phần bộ giải và
+bộ mã hóa lực lượng do thư viện cung cấp. Các số liệu thực nghiệm trong báo cáo được
+đọc từ CSV của dự án; dữ liệu kiểm chứng đã công bố được ghi riêng nguồn.
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.28\linewidth}
+  >{\raggedright\arraybackslash}p{0.29\linewidth}
+  >{\raggedright\arraybackslash}p{0.37\linewidth}@{}}
+\caption{Các module có sử dụng hoặc tham khảo nguồn ngoài dự án.}\label{tab:sources}\\
+\toprule
+Module / thành phần & Nguồn tham khảo hoặc thư viện & Phạm vi sử dụng và phần cài đặt của nhóm \\
+\midrule
+\endfirsthead
+\multicolumn{3}{l}{\tablename~\thetable{} (tiếp theo)}\\
+\toprule
+Module / thành phần & Nguồn tham khảo hoặc thư viện & Phạm vi sử dụng và phần cài đặt của nhóm \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\path{src/encodings/order.py}, \path{src/encodings/pairwise.py}
+& Biểu diễn SAT, mã hóa ngưỡng~\cite{crawford1994}; PySAT~\cite{pysat}; bộ đếm tuần tự~\cite{sinz2005}
+& Nhóm biểu diễn nhãn và cạnh vòng; gọi \texttt{CardEnc} cho ràng buộc lực lượng hoặc AMO
+  tùy cấu hình. Các biến phụ và mệnh đề do \texttt{CardEnc} sinh là chức năng của PySAT. \\
+\path{src/solve.py}
+& PySAT và CaDiCaL~\cite{pysat,cadical}
+& Nhóm dựng chuỗi $F_k$, quản lý ngưỡng và giải mã nghiệm; tìm kiếm CDCL do solver thực hiện. \\
+\path{src/baselines/cpsat.py}
+& Tài liệu và API OR-Tools CP-SAT~\cite{ortools}
+& Mô hình nhãn nguyên, \texttt{AllDifferent}, bảng bộ ba nhãn--nhãn--khoảng cách và hàm mục tiêu;
+  quá trình tối ưu do CP-SAT thực hiện. \\
+\path{src/baselines/mip.py}
+& PuLP và bộ giải CBC~\cite{pulp,cbc}
+& Mô hình song ánh nhị phân và ràng buộc big-$M$ của CBMP; PuLP tạo mô hình và CBC giải ILP. \\
+\path{src/baselines/local_search.py}
+& Hướng tìm kiếm lặp và nhiễu loạn của NILS~\cite{ren2020}, dùng làm đối chiếu về ý tưởng
+& Cài đặt LS gồm greedy theo bậc, 2-swap, nhiễu loạn ngẫu nhiên và multi-start; không tái hiện
+  tabu search hoặc hai cơ chế nhiễu loạn của NILS. \\
+\path{src/graph.py}, \path{src/instances.py}, thư mục \path{matrix/}
+& Bộ Harwell--Boeing~\cite{duff1989}, định dạng Matrix Market~\cite{matrixmarket}
+& Đọc ma trận, bỏ vòng lặp và cạnh trùng, chuyển thành đồ thị vô hướng; đăng ký tên và SHA-256.
+  Dữ liệu ma trận là dữ liệu ngoài dự án. \\
+\path{benchmarks/known_optima.csv}, \path{legacy/cbmp.py}
+& Giá trị tham khảo từ bài báo của Ren và cộng sự~\cite{ren2020}
+& Dùng bảng giá trị để kiểm chứng các trường hợp trùng đồ thị; tệp legacy là tham chiếu nội bộ,
+  không thuộc pipeline thực nghiệm chính. \\
+\path{src/stats.py}, \path{src/report.py}, \path{src/summarize.py}
+& SciPy, pandas, Matplotlib; tài liệu tại \url{https://docs.scipy.org/},
+  \url{https://pandas.pydata.org/docs/}, \url{https://matplotlib.org/stable/}
+& Dùng API để kiểm định, xử lý CSV và vẽ hình; quy tắc tổng hợp, macro số liệu và kiểm toán
+  con số được cài đặt trong dự án. \\
+\end{longtable}
+}
 
 \appendix
 
@@ -344,7 +567,9 @@ python src/benchmark.py --out results      # results.csv, meta.json
 python src/summarize.py --results results  # summary.csv, sizes.csv
 python src/report.py --check               # figures, tables, report, macros
 make report                                # summarize + report
-xelatex docs/report.tex                    # this PDF
+cd docs
+xelatex report.tex                         # chay hai lan
+xelatex report.tex                         # cap nhat tham chieu
 \end{verbatim}
 }
 
@@ -357,7 +582,23 @@ trong mục Kết quả và Thảo luận, và việc nó có thuộc một clai
 \texttt{results/report\_claims.csv} (danh sách claim, giá trị và tệp nguồn).
 \end{sloppypar}
 
-\begin{thebibliography}{9}
+\section{Kết quả chi tiết trên từng đồ thị tự sinh}
+
+Bảng~\ref{tab:compare-detail} trình bày kết quả của bốn phương pháp trên cùng máy và giao thức
+so sánh. Mỗi ô ghi giá trị băng thông tốt nhất qua các lần lặp và trung vị thời gian tường
+(giây); do đó nghiệm tốt nhất và lần chạy có thời gian trung vị có thể là hai lần khác nhau.
+Dấu $\star$ chỉ có ít nhất một lần lặp xác nhận tối ưu. FEAS chỉ tìm được nghiệm khả thi;
+SKIP là không chạy do giới hạn kích thước. Thời gian FEAS là thời gian đã sử dụng, không phải
+thời gian hoàn tất chứng minh tối ưu. Cột LS được hiểu theo quy tắc chạm cận dưới đã nêu ở
+phần kết quả. Bảng được sinh từ \texttt{results/compare.csv} bằng
+\texttt{python src/package\_report.py}.
+
+\input{report_compare_detail}
+
+{\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+\setlength{\parskip}{0pt}
 
 \bibitem{cadical}
 A.~Biere, K.~Fazekas, M.~Fleury, M.~Heisinger.
@@ -395,6 +636,82 @@ A.~Ignatiev, A.~Morgado, J.~Marques-Silva.
 \newblock PySAT: a Python toolkit for prototyping with SAT oracles.
 \newblock Trong \emph{Proceedings of SAT}, 2018.
 
+\bibitem{ren2020}
+J.~Ren, J.-K. Hao, E.~Rodriguez-Tello, L.~Li, K.~He.
+\newblock A new iterated local search algorithm for the cyclic bandwidth problem.
+\newblock \emph{Knowledge-Based Systems}, 203:106136, 2020.
+\newblock \url{https://doi.org/10.1016/j.knosys.2020.106136}.
+
+\bibitem{sinz2005}
+C.~Sinz.
+\newblock Towards an optimal CNF encoding of Boolean cardinality constraints.
+\newblock Trong \emph{Principles and Practice of Constraint Programming (CP)},
+827--831, 2005. \url{https://doi.org/10.1007/11564751_73}.
+
+\bibitem{cbc}
+COIN-OR Foundation.
+\newblock CBC: Coin-or Branch and Cut.
+\newblock \url{https://github.com/coin-or/Cbc}.
+
+\bibitem{matrixmarket}
+National Institute of Standards and Technology.
+\newblock Matrix Market: Sparse matrix collection.
+\newblock \url{https://math.nist.gov/MatrixMarket/}.
+
 \end{thebibliography}
+}
+
+\clearpage
+\section*{Bảng phân công công việc của các thành viên}
+
+\noindent Hai thành viên có mức độ đóng góp chung ngang nhau, mỗi người đóng góp 50\%.
+Bảng dưới đây trình bày chi tiết phần việc phụ trách của từng thành viên.
+
+{\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}
+  >{\raggedright\arraybackslash}p{0.40\linewidth}
+  >{\raggedright\arraybackslash}p{0.25\linewidth}
+  >{\centering\arraybackslash}p{0.08\linewidth}@{}}
+\caption{Phân công chi tiết công việc và sản phẩm thực hiện.}\label{tab:contributions}\\
+\toprule
+Thành viên & Công việc thực hiện & Sản phẩm / vị trí đối chiếu & Đóng góp \\
+\midrule
+\endfirsthead
+\multicolumn{4}{l}{\tablename~\thetable{} (tiếp theo)}\\
+\toprule
+Thành viên & Công việc thực hiện & Sản phẩm / vị trí đối chiếu & Đóng góp \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Nguyễn Phúc Thành\newline MSSV: 24021629
+& \textbf{Mã hóa pairwise:} cài đặt biến gán nhãn, ràng buộc song ánh, ràng buộc cạnh và các
+  biến thể cửa sổ, phá đối xứng; kiểm thử tính đúng của các cấu hình.\par\smallskip
+  \textbf{CP-SAT:} xây dựng mô hình CBMP bằng OR-Tools, cấu hình bộ giải và kiểm tra nghiệm.\par\smallskip
+  \textbf{Gurobi:} xây dựng và chạy các mô hình đối chứng, kiểm thử kết quả.\par\smallskip
+  \textbf{Thực nghiệm:} chạy, lưu và phân tích kết quả của pairwise, CP-SAT và Gurobi trên
+  các bộ đồ thị tự sinh và Harwell--Boeing.
+& \path{src/encodings/pairwise.py}; \path{tests/test_pairwise.py};
+  \path{src/baselines/cpsat.py}; \path{src/cp_models.py};
+  \path{src/benchmark_cp.py}; \path{src/benchmark_hb.py};
+  \path{tests/test_cp_models.py}.
+& 50\% \\
+\midrule
+Đặng Công Anh\newline MSSV: 24021357
+& \textbf{Mã hóa order:} cài đặt biến ngưỡng, ràng buộc đơn điệu và lực lượng, ràng buộc cạnh
+  dạng cửa sổ và dạng liệt kê cặp; kiểm thử tính đúng của mã hóa.\par\smallskip
+  \textbf{CaDiCaL:} tích hợp qua PySAT, cấu hình giải bài toán quyết định và chuỗi tìm ngưỡng tối ưu.\par\smallskip
+  \textbf{Glucose:} cấu hình và chạy bộ giải để đối chiếu kết quả SAT giữa các solver.\par\smallskip
+  \textbf{Thực nghiệm:} chạy, lưu và phân tích kết quả của order encoding với CaDiCaL và
+  Glucose; kiểm tra song ánh, băng thông và trạng thái tối ưu của nghiệm.
+& \path{src/encodings/order.py}; \path{src/solve.py};
+  \path{src/benchmark.py}; \path{src/measure_incremental.py};
+  \path{tests/test_encodings.py}; \path{tests/test_symmetry.py};
+  \path{results/results.csv}.
+& 50\% \\
+\end{longtable}
+}
 
 \end{document}
